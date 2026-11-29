@@ -1,8 +1,8 @@
 # ArtCraft — storytold's Rust creative/office suite.
 #
-# Nine come from nixpkgs; FilmCraft, EffectCraft, DesignCraft and FigCraft
-# are built from source in packages/ (packages/_craft/mk-craft-app.nix)
-# until nixpkgs gains them.
+# Ten come from nixpkgs; EffectCraft, DesignCraft and FigCraft are built
+# from source in packages/ (packages/_craft/mk-craft-app.nix) until nixpkgs
+# gains them.
 {
   fleet.creative._.artcraft = {
     description = "ArtCraft suite: PhotoCraft, VectorCraft, FilmCraft, LightCraft, PdfCraft, EffectCraft, DesignCraft, FigCraft, WordCraft, SoundCraft, DeckCraft, CADCraft, GridCraft";

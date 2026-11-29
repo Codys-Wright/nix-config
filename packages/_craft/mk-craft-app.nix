@@ -1,5 +1,5 @@
 # Builder shared by the ArtCraft apps nixpkgs doesn't package yet
-# (filmcraft, effectcraft, designcraft, figcraft). Every storytold app ships
+# (effectcraft, designcraft, figcraft). Every storytold app ships
 # the same release layout, so this mirrors their packaging/linux/package.sh:
 # `cargo build -p <app> -p <app>-cli`, then the desktop file, MIME types,
 # AppStream metadata and hicolor icons from packaging/linux/ and assets/.
