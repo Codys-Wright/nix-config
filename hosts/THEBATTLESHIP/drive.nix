@@ -70,6 +70,12 @@ in
             ]
             ++ map (a: "--app ${a}") apps
           );
+          # Its spans, and the browser's it relays (/studio/api/otlp/v1/traces),
+          # to this host's collector (cody-telemetry.nix: otelcol on :4318 into
+          # OpenObserve on :5080), so a slow load can be read after the fact.
+          Environment = [
+            "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318"
+          ];
           Restart = "on-failure";
           RestartSec = 5;
         };
@@ -86,7 +92,10 @@ in
           After = [ "drive-node.service" ];
         };
         Service = {
-          Environment = [ "PATH=/run/wrappers/bin:${pkgs.fuse3}/bin:/run/current-system/sw/bin" ];
+          Environment = [
+            "PATH=/run/wrappers/bin:${pkgs.fuse3}/bin:/run/current-system/sw/bin"
+            "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318"
+          ];
           ExecStart = "${drive.drive}/bin/drive mount %h/Drive";
           Restart = "on-failure";
           RestartSec = 5;
