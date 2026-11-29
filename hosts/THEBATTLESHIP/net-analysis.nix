@@ -28,7 +28,6 @@
           hostapd
           dnsmasq
           tcpdump
-          dsniff
           bettercap
           aircrack-ng
           ethtool # I226-V EEE-off recovery + manual debugging
