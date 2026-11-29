@@ -474,16 +474,16 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1795933296,
-        "narHash": "sha256-n9Myejg2C/nTn8lA0B0/pkWUg133oZJdKrmwHPuQ9mo=",
+        "lastModified": 1795935001,
+        "narHash": "sha256-UzoDCUJoKVoEMLZvNy10pjpUb1MLoaeCNxpyr7Nkn2E=",
         "owner": "FastTrackStudios",
         "repo": "drive",
-        "rev": "019250d36e76939c9bc1ab03d0b507d61b56e66d",
+        "rev": "338549ad258a3a4658e22ab239ffef0cb01b14b2",
         "type": "github"
       },
       "original": {
         "owner": "FastTrackStudios",
-        "ref": "v26.11.14",
+        "ref": "v26.11.15",
         "repo": "drive",
         "type": "github"
       }
