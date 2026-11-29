@@ -1,11 +1,11 @@
 {
-  "version": "26.11.13",
+  "version": "26.11.14",
   "hashes": {
-    "aarch64-apple-darwin": "sha256-Ueih1NcFUYYTcyGEUmoi/9zqJVw6/+/v4Jzo3Vnpb3A=",
-    "x86_64-apple-darwin": "sha256-VyIg/73F/zHrHc7WRlxsrbwGF4XMDtfUF5kSNC+Gkn8="
+    "aarch64-apple-darwin": "sha256-vEJfTemHtdYRR8TpF4EP6cwQlfN4M/9K7vCqh+r4QU4=",
+    "x86_64-apple-darwin": "sha256-YtcD1dUinjJ3kwyXuyodQxruEcKNuD8SvZGIVyL+184="
   },
   "apps": {
-    "aarch64-apple-darwin": "sha256-jSjueAQ0VxSMg8U1nUMrSqLLe8jwVx/nTCQxqmAgiA0=",
-    "x86_64-apple-darwin": "sha256-WUV0GnxOvuoMgdn2VDh7ZhJ0cOf5QheBMekLKEYHh3I="
+    "aarch64-apple-darwin": "sha256-R4nDwcz+RZUYmqjJu5ESFWapIu/Jxu8dDJOVjdmsMbI=",
+    "x86_64-apple-darwin": "sha256-oiLnF8LBaZRNN25vQuV1LKQl48rGk+aDZbG8qVlD5zc="
   }
 }
