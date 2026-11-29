@@ -32,14 +32,7 @@ fleet:
           THEBATTLESHIP:
             activation_hooks:
               pre:
-              - 'systemctl stop panix-deadman.timer panix-deadman.service 2>/dev/null;
-                systemctl reset-failed panix-deadman.timer panix-deadman.service 2>/dev/null;
-                if [ "$PANIX_ACTIVATION_MODE" = switch ] && [ -n "$PANIX_PREV_GENERATION"
-                ]; then systemd-run --unit=panix-deadman --on-active=300 --timer-property=AccuracySec=1s
-                /bin/sh -c "/run/current-system/sw/bin/nix-env -p /nix/var/nix/profiles/system
-                --switch-generation $PANIX_PREV_GENERATION && /nix/var/nix/profiles/system/bin/switch-to-configuration
-                switch" && echo "panix-deadman armed: back to generation $PANIX_PREV_GENERATION
-                in 300s unless disarmed"; fi'
+              - 'systemctl stop panix-deadman.timer panix-deadman.service 2>/dev/null; systemctl reset-failed panix-deadman.timer panix-deadman.service 2>/dev/null; if [ "$PANIX_ACTIVATION_MODE" = switch ] && [ -n "$PANIX_PREV_GENERATION" ]; then systemd-run --unit=panix-deadman --on-active=300 --timer-property=AccuracySec=1s /bin/sh -c "/run/current-system/sw/bin/nix-env -p /nix/var/nix/profiles/system --switch-generation $PANIX_PREV_GENERATION && /nix/var/nix/profiles/system/bin/switch-to-configuration switch" && echo "panix-deadman armed: back to generation $PANIX_PREV_GENERATION in 300s unless disarmed"; fi'
             machines:
               THEBATTLESHIP:
                 ssh:
@@ -51,14 +44,7 @@ fleet:
           beacon:
             activation_hooks:
               pre:
-              - 'systemctl stop panix-deadman.timer panix-deadman.service 2>/dev/null;
-                systemctl reset-failed panix-deadman.timer panix-deadman.service 2>/dev/null;
-                if [ "$PANIX_ACTIVATION_MODE" = switch ] && [ -n "$PANIX_PREV_GENERATION"
-                ]; then systemd-run --unit=panix-deadman --on-active=300 --timer-property=AccuracySec=1s
-                /bin/sh -c "/run/current-system/sw/bin/nix-env -p /nix/var/nix/profiles/system
-                --switch-generation $PANIX_PREV_GENERATION && /nix/var/nix/profiles/system/bin/switch-to-configuration
-                switch" && echo "panix-deadman armed: back to generation $PANIX_PREV_GENERATION
-                in 300s unless disarmed"; fi'
+              - 'systemctl stop panix-deadman.timer panix-deadman.service 2>/dev/null; systemctl reset-failed panix-deadman.timer panix-deadman.service 2>/dev/null; if [ "$PANIX_ACTIVATION_MODE" = switch ] && [ -n "$PANIX_PREV_GENERATION" ]; then systemd-run --unit=panix-deadman --on-active=300 --timer-property=AccuracySec=1s /bin/sh -c "/run/current-system/sw/bin/nix-env -p /nix/var/nix/profiles/system --switch-generation $PANIX_PREV_GENERATION && /nix/var/nix/profiles/system/bin/switch-to-configuration switch" && echo "panix-deadman armed: back to generation $PANIX_PREV_GENERATION in 300s unless disarmed"; fi'
             machines:
               beacon:
                 disabled: true
@@ -71,14 +57,7 @@ fleet:
           electric:
             activation_hooks:
               pre:
-              - 'systemctl stop panix-deadman.timer panix-deadman.service 2>/dev/null;
-                systemctl reset-failed panix-deadman.timer panix-deadman.service 2>/dev/null;
-                if [ "$PANIX_ACTIVATION_MODE" = switch ] && [ -n "$PANIX_PREV_GENERATION"
-                ]; then systemd-run --unit=panix-deadman --on-active=300 --timer-property=AccuracySec=1s
-                /bin/sh -c "/run/current-system/sw/bin/nix-env -p /nix/var/nix/profiles/system
-                --switch-generation $PANIX_PREV_GENERATION && /nix/var/nix/profiles/system/bin/switch-to-configuration
-                switch" && echo "panix-deadman armed: back to generation $PANIX_PREV_GENERATION
-                in 300s unless disarmed"; fi'
+              - 'systemctl stop panix-deadman.timer panix-deadman.service 2>/dev/null; systemctl reset-failed panix-deadman.timer panix-deadman.service 2>/dev/null; if [ "$PANIX_ACTIVATION_MODE" = switch ] && [ -n "$PANIX_PREV_GENERATION" ]; then systemd-run --unit=panix-deadman --on-active=300 --timer-property=AccuracySec=1s /bin/sh -c "/run/current-system/sw/bin/nix-env -p /nix/var/nix/profiles/system --switch-generation $PANIX_PREV_GENERATION && /nix/var/nix/profiles/system/bin/switch-to-configuration switch" && echo "panix-deadman armed: back to generation $PANIX_PREV_GENERATION in 300s unless disarmed"; fi'
             machines:
               electric:
                 ssh:
@@ -91,14 +70,7 @@ fleet:
           nomad:
             activation_hooks:
               pre:
-              - 'systemctl stop panix-deadman.timer panix-deadman.service 2>/dev/null;
-                systemctl reset-failed panix-deadman.timer panix-deadman.service 2>/dev/null;
-                if [ "$PANIX_ACTIVATION_MODE" = switch ] && [ -n "$PANIX_PREV_GENERATION"
-                ]; then systemd-run --unit=panix-deadman --on-active=300 --timer-property=AccuracySec=1s
-                /bin/sh -c "/run/current-system/sw/bin/nix-env -p /nix/var/nix/profiles/system
-                --switch-generation $PANIX_PREV_GENERATION && /nix/var/nix/profiles/system/bin/switch-to-configuration
-                switch" && echo "panix-deadman armed: back to generation $PANIX_PREV_GENERATION
-                in 300s unless disarmed"; fi'
+              - 'systemctl stop panix-deadman.timer panix-deadman.service 2>/dev/null; systemctl reset-failed panix-deadman.timer panix-deadman.service 2>/dev/null; if [ "$PANIX_ACTIVATION_MODE" = switch ] && [ -n "$PANIX_PREV_GENERATION" ]; then systemd-run --unit=panix-deadman --on-active=300 --timer-property=AccuracySec=1s /bin/sh -c "/run/current-system/sw/bin/nix-env -p /nix/var/nix/profiles/system --switch-generation $PANIX_PREV_GENERATION && /nix/var/nix/profiles/system/bin/switch-to-configuration switch" && echo "panix-deadman armed: back to generation $PANIX_PREV_GENERATION in 300s unless disarmed"; fi'
             machines:
               nomad:
                 ssh:
@@ -110,14 +82,7 @@ fleet:
           stowaway:
             activation_hooks:
               pre:
-              - 'systemctl stop panix-deadman.timer panix-deadman.service 2>/dev/null;
-                systemctl reset-failed panix-deadman.timer panix-deadman.service 2>/dev/null;
-                if [ "$PANIX_ACTIVATION_MODE" = switch ] && [ -n "$PANIX_PREV_GENERATION"
-                ]; then systemd-run --unit=panix-deadman --on-active=300 --timer-property=AccuracySec=1s
-                /bin/sh -c "/run/current-system/sw/bin/nix-env -p /nix/var/nix/profiles/system
-                --switch-generation $PANIX_PREV_GENERATION && /nix/var/nix/profiles/system/bin/switch-to-configuration
-                switch" && echo "panix-deadman armed: back to generation $PANIX_PREV_GENERATION
-                in 300s unless disarmed"; fi'
+              - 'systemctl stop panix-deadman.timer panix-deadman.service 2>/dev/null; systemctl reset-failed panix-deadman.timer panix-deadman.service 2>/dev/null; if [ "$PANIX_ACTIVATION_MODE" = switch ] && [ -n "$PANIX_PREV_GENERATION" ]; then systemd-run --unit=panix-deadman --on-active=300 --timer-property=AccuracySec=1s /bin/sh -c "/run/current-system/sw/bin/nix-env -p /nix/var/nix/profiles/system --switch-generation $PANIX_PREV_GENERATION && /nix/var/nix/profiles/system/bin/switch-to-configuration switch" && echo "panix-deadman armed: back to generation $PANIX_PREV_GENERATION in 300s unless disarmed"; fi'
             machines:
               stowaway:
                 ssh:
