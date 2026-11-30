@@ -175,8 +175,13 @@ jobs:
             "ssh://git@github.com/Codys-Wright/nix-secrets"
 
       - name: Build voyager + airlock
+        # bash, not the default `bash -e`: without pipefail a failed build
+        # piped into tee passes (and the push then pushes nothing).
+        shell: bash
         run: |
-          nix build --no-link --print-out-paths -L \
+          # No eval cache: after a GC on airlock it can name .drv files that
+          # are gone ("don't know how to recreate store derivation").
+          nix build --no-eval-cache --no-link --print-out-paths -L \
             .#darwinConfigurations.voyager.config.system.build.toplevel \
             .#darwinConfigurations.airlock.config.system.build.toplevel \
             | tee "$RUNNER_TEMP/out-paths"
@@ -186,4 +191,6 @@ jobs:
       - name: Push the closures to fleet.cachix.org
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-        run: xargs nix run nixpkgs#cachix -- push fleet < "$RUNNER_TEMP/out-paths"
+        run: |
+          [ -s "$RUNNER_TEMP/out-paths" ] || { echo "::error::no out-paths to push"; exit 1; }
+          xargs nix run nixpkgs#cachix -- push fleet < "$RUNNER_TEMP/out-paths"
