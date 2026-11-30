@@ -1,5 +1,5 @@
 # airlock's GitHub Actions runner for Codys-Wright/nix-config: ci.yml's
-# Darwin job (voyager + airlock) builds here, against airlock's own
+# Darwin job (airlock's own system) builds here, against airlock's own
 # /nix/store, instead of on a hosted macos-latest VM that starts empty every
 # time. airlock's own 03:00 upgrade (modules/system/auto-upgrade.nix) is then
 # a store hit.
