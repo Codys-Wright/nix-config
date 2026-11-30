@@ -176,21 +176,10 @@ jobs:
             "ssh://git@github.com/Codys-Wright/nix-secrets"
 
       - name: Build airlock
-        # bash, not the default `bash -e`: without pipefail a failed build
-        # piped into tee passes (and the push then pushes nothing).
-        shell: bash
         run: |
           # No eval cache: after a GC on airlock it can name .drv files that
           # are gone ("don't know how to recreate store derivation").
-          nix build --no-eval-cache --no-link --print-out-paths -L \
-            .#darwinConfigurations.airlock.config.system.build.toplevel \
-            | tee "$RUNNER_TEMP/out-paths"
-
-      # Only this closure (not a whole-store diff: airlock's store is shared
-      # with its other runners).
-      - name: Push the closure to fleet.cachix.org
-        env:
-          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-        run: |
-          [ -s "$RUNNER_TEMP/out-paths" ] || { echo "::error::no out-paths to push"; exit 1; }
-          xargs nix run --no-eval-cache nixpkgs#cachix -- push fleet < "$RUNNER_TEMP/out-paths"
+          # The result stays in airlock's store, where its 03:00 upgrade finds
+          # it; nothing is pushed (no other host substitutes airlock).
+          nix build --no-eval-cache --no-link -L \
+            .#darwinConfigurations.airlock.config.system.build.toplevel
