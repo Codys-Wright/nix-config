@@ -218,6 +218,9 @@ in
             branch=${lib.escapeShellArg cfg.branch}
             host=${lib.escapeShellArg host.name}
             as_user() { sudo -u ${user} -H "$@"; }
+            # launchd's default (256 files) is too few to fetch this flake:
+            # "Too many open files" in nix's tarball cache.
+            ulimit -n 65536 2>/dev/null || ulimit -n 10240 || true
 
             echo "== $(date '+%F %T') fleet-auto-upgrade"
 

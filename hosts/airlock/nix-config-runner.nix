@@ -108,6 +108,10 @@ in
             RunAtLoad = true;
             KeepAlive = true;
             ThrottleInterval = 30;
+            # launchd's default of 256 open files is too few for nix to fetch
+            # this flake ("Too many open files" in the tarball cache).
+            SoftResourceLimits.NumberOfFiles = 65536;
+            HardResourceLimits.NumberOfFiles = 65536;
             ProcessType = "Interactive";
             WatchPaths = [ tokenFile ];
             WorkingDirectory = stateDir;
