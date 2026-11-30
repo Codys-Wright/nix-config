@@ -18,7 +18,9 @@
 #   (a read-only deploy key) — root has no GitHub identity of its own.
 #
 # Darwin (LaunchDaemon, root): builds as `buildUser`, whose own GitHub key
-# reads nix-secrets, then `nix-env --set` + `activate`. launchd runs a missed
+# reads nix-secrets, then `nix-env --set` + `activate`. With `copyFrom` it
+# first pulls the finished system from that store (voyager: airlock, where
+# CI built it), so the build is a no-op. launchd runs a missed
 # StartCalendarInterval once on the next wake, so a laptop that was closed
 # at 03:00 updates when it is opened (after the network is up; skipped below
 # 20% battery).
@@ -67,6 +69,12 @@ in
         type = lib.types.nullOr lib.types.str;
         default = null;
         description = "NixOS: ssh private key root uses to fetch the nix-secrets input";
+      };
+      copyFrom = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "ssh://rat@airlock-2.tail666c4b.ts.net";
+        description = "Darwin: a store (nix copy --from URL) tried for the built system before building";
       };
       buildUser = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
@@ -229,13 +237,23 @@ in
 
             rev=$(as_user nix flake metadata --json --refresh "$repo?ref=$branch" | jq -r .revision)
             echo "origin/$branch is $rev"
-            out=$(as_user nix build --no-link --print-out-paths \
-              "$repo?rev=$rev#darwinConfigurations.$host.system")
-
-            if [ "$out" = "$(readlink /run/current-system)" ]; then
-              echo "already running $out"
+            attr="$repo?rev=$rev#darwinConfigurations.$host.system"
+            want=$(as_user nix eval --raw "$attr.outPath")
+            if [ "$want" = "$(readlink /run/current-system)" ]; then
+              echo "already running $want"
               exit 0
             fi
+            ${lib.optionalString (cfg.copyFrom != null) ''
+              # CI built it there; fall through to a build if it isn't (yet).
+              # (sudo resets the environment: NIX_SSHOPTS goes through env.)
+              if as_user env NIX_SSHOPTS="-o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new" \
+                nix copy --no-check-sigs --from ${lib.escapeShellArg cfg.copyFrom} "$want"; then
+                echo "copied $want from ${cfg.copyFrom}"
+              else
+                echo "${cfg.copyFrom} doesn't have $want; building"
+              fi
+            ''}
+            out=$(as_user nix build --no-link --print-out-paths "$attr")
 
             echo "activating $out"
             nix-env -p /nix/var/nix/profiles/system --set "$out"

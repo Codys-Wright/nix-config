@@ -21,7 +21,12 @@
       };
       # 03:00 upgrade from origin/main, built as CodyWright; when the lid was
       # shut at 03:00, on the next wake (modules/system/auto-upgrade.nix).
-      settings.system.auto-upgrade.buildUser = "CodyWright";
+      settings.system.auto-upgrade = {
+        buildUser = "CodyWright";
+        # CI builds voyager on airlock (hosts/airlock/nix-config-runner.nix):
+        # copy it from there, read-only, over Tailscale; else build.
+        copyFrom = "ssh://rat@airlock-2.tail666c4b.ts.net";
+      };
     };
   };
 

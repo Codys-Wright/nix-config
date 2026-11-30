@@ -88,6 +88,9 @@
         # (dx / xcodebuild driven over SSH) can reach airlock.
         users.users.rat.openssh.authorizedKeys.keys = [
           ssh-keys.personal.cody
+          # voyager's auto-upgrade copies its system closure from this store
+          # (built here by CI): read-only `nix-store --serve`, nothing else.
+          ''restrict,command="/nix/var/nix/profiles/default/bin/nix-store --serve" ${ssh-keys.personal.voyager}''
         ];
       };
   };
