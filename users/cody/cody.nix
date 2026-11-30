@@ -78,6 +78,8 @@
 
         cody.dots
         cody.fish
+        # Per-game Steam launch options + Proton picks (steam-config-nix)
+        cody.steam-games
         cody.secrets
         <fleet/apple-fonts>
         <fleet.coding/ghidra>
