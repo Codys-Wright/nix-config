@@ -19,8 +19,8 @@
 #
 # Darwin (LaunchDaemon, root): builds as `buildUser`, whose own GitHub key
 # reads nix-secrets, then `nix-env --set` + `activate`. With `copyFrom` it
-# first pulls the finished system from that store (voyager: airlock, where
-# CI built it), so the build is a no-op. launchd runs a missed
+# first pulls the finished system from that store when it has it (voyager:
+# airlock), so the build is a no-op. launchd runs a missed
 # StartCalendarInterval once on the next wake, so a laptop that was closed
 # at 03:00 updates when it is opened (after the network is up; skipped below
 # 20% battery).

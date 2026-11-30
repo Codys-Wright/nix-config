@@ -19,10 +19,11 @@ on:
 # PR (the `if:`), and the runners' job gate refuses one whatever a
 # workflow says. Builds land in the host's store, not in cachix.
 #
-# voyager + airlock (Darwin) build on airlock's own runner, against its
-# store (hosts/airlock/nix-config-runner.nix). They run only on a push to
-# main (a merge) or a manual dispatch of CI, never on a PR or the nightly
-# lock bump. The Macs build for themselves at 03:00 and stay put if that
+# airlock (Darwin) builds on airlock's own runner, against its store
+# (hosts/airlock/nix-config-runner.nix), only on a push to main (a merge) or
+# a manual dispatch of CI, never on a PR or the nightly lock bump. Not
+# voyager: its closure doesn't fit on airlock's internal disk next to
+# airlock's own. The Macs build for themselves at 03:00 and stay put if that
 # fails.
 
 # A newer push to a PR branch cancels the older run; main's runs all finish.
@@ -138,8 +139,8 @@ jobs:
       - name: Build NixOS system
         run: nix build .#nixosConfigurations.THEBATTLESHIP.config.system.build.toplevel -L
 
-  build-voyager:
-    name: Build voyager + airlock
+  build-airlock:
+    name: Build airlock
     # airlock's own runner (hosts/airlock/nix-config-runner.nix), on its
     # /nix/store; its job gate admits only a push to main or a dispatch.
     runs-on: [self-hosted, nix-config-darwin]
@@ -174,7 +175,7 @@ jobs:
             url."https://x-access-token:${TOKEN}@github.com/Codys-Wright/nix-secrets".insteadOf \
             "ssh://git@github.com/Codys-Wright/nix-secrets"
 
-      - name: Build voyager + airlock
+      - name: Build airlock
         # bash, not the default `bash -e`: without pipefail a failed build
         # piped into tee passes (and the push then pushes nothing).
         shell: bash
@@ -182,13 +183,12 @@ jobs:
           # No eval cache: after a GC on airlock it can name .drv files that
           # are gone ("don't know how to recreate store derivation").
           nix build --no-eval-cache --no-link --print-out-paths -L \
-            .#darwinConfigurations.voyager.config.system.build.toplevel \
             .#darwinConfigurations.airlock.config.system.build.toplevel \
             | tee "$RUNNER_TEMP/out-paths"
 
-      # Only these two closures (not a whole-store diff: airlock's store is
-      # shared with its other runners), so voyager can substitute them.
-      - name: Push the closures to fleet.cachix.org
+      # Only this closure (not a whole-store diff: airlock's store is shared
+      # with its other runners).
+      - name: Push the closure to fleet.cachix.org
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |

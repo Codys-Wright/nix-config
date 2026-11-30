@@ -23,8 +23,9 @@
       # shut at 03:00, on the next wake (modules/system/auto-upgrade.nix).
       settings.system.auto-upgrade = {
         buildUser = "CodyWright";
-        # CI builds voyager on airlock (hosts/airlock/nix-config-runner.nix):
-        # copy it from there, read-only, over Tailscale; else build.
+        # If airlock's store has this exact system (someone built it there),
+        # copy it, read-only, over Tailscale; else build. CI doesn't build
+        # voyager on airlock: it doesn't fit on airlock's internal disk.
         copyFrom = "ssh://rat@airlock-2.tail666c4b.ts.net";
       };
     };
