@@ -1185,16 +1185,16 @@
         "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1795558320,
-        "narHash": "sha256-FhL0mkeFJQw0dWYZK04tXJfEqMuiPMaOi2RIJcqKd7A=",
+        "lastModified": 1795681378,
+        "narHash": "sha256-nYZXAqpcitanRuD4uKcNzjrB03wWE4x9VGoiZTVyER4=",
         "owner": "kunobi-ninja",
         "repo": "kache",
-        "rev": "6a5ad16e52e0738cb991c03fc2865ca3493bada5",
+        "rev": "b64f9a4df361e1548180b5a39cc6effa528a623f",
         "type": "github"
       },
       "original": {
         "owner": "kunobi-ninja",
-        "ref": "v2.3.1",
+        "ref": "v2.4.0",
         "repo": "kache",
         "type": "github"
       }
