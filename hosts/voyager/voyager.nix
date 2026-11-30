@@ -19,6 +19,9 @@
       users.cody = {
         userName = "CodyWright";
       };
+      # 03:00 upgrade from origin/main, built as CodyWright; when the lid was
+      # shut at 03:00, on the next wake (modules/system/auto-upgrade.nix).
+      settings.system.auto-upgrade.buildUser = "CodyWright";
     };
   };
 
@@ -26,6 +29,7 @@
     voyager = {
       includes = [
         den.aspects.voyager-kache # kache's store on the dev drive
+        <fleet.system/auto-upgrade> # nightly upgrade from origin/main, or on wake
         <fleet/fonts>
         <fleet/phoenix>
         # starcommand Hermes runs `voyager` profile sessions here over SSH.

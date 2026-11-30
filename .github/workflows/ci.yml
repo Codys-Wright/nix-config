@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # nightly-update.yml gates its lock bump on these same jobs.
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch to check out and build
+        type: string
+        required: true
 
 # The Linux jobs run on THEBATTLESHIP's `nix-config` runners (STA-621),
 # against the host's /nix/store and daemon: what the host already has is
@@ -15,16 +22,18 @@ on:
 
 # A newer push to a PR branch cancels the older run; main's runs all finish.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ inputs.ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
     name: nix flake check
     runs-on: [self-hosted, nix-config]
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'chore/nightly-flake-update') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       # nix-secrets is a private flake input (ssh://git@github.com/...), which a
       # hosted runner has no key for. Mint a short-lived fts-forge App token
@@ -55,10 +64,12 @@ jobs:
   build-vm:
     name: Build THEBATTLESHIP-vm
     runs-on: [self-hosted, nix-config]
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'chore/nightly-flake-update') }}
     needs: check
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       # nix-secrets is a private flake input (ssh://git@github.com/...), which a
       # hosted runner has no key for. Mint a short-lived fts-forge App token
@@ -89,10 +100,12 @@ jobs:
   build-THEBATTLESHIP:
     name: Build THEBATTLESHIP
     runs-on: [self-hosted, nix-config]
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'chore/nightly-flake-update') }}
     needs: check
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       # nix-secrets is a private flake input (ssh://git@github.com/...), which a
       # hosted runner has no key for. Mint a short-lived fts-forge App token
@@ -121,11 +134,14 @@ jobs:
         run: nix build .#nixosConfigurations.THEBATTLESHIP.config.system.build.toplevel -L
 
   build-voyager:
-    name: Build voyager
+    name: Build voyager + airlock
     runs-on: macos-latest
+    if: ${{ github.event_name != 'pull_request' || github.head_ref != 'chore/nightly-flake-update' }}
     needs: check
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       # nix-secrets is a private flake input (ssh://git@github.com/...), which a
       # hosted runner has no key for. Mint a short-lived fts-forge App token
@@ -158,3 +174,6 @@ jobs:
 
       - name: Build Darwin system
         run: nix build .#darwinConfigurations.voyager.config.system.build.toplevel -L
+
+      - name: Build airlock
+        run: nix build .#darwinConfigurations.airlock.config.system.build.toplevel -L

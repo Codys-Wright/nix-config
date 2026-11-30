@@ -27,6 +27,16 @@
       # Boots (autologin) into KDE Plasma with Loft's shell; "Plasma" and
       # "niri" stay at the login screen.
       settings.desktop.session = "loft";
+      # 03:00 upgrade from origin/main (hosts/THEBATTLESHIP/auto-upgrade.nix);
+      # reboots only for a new kernel/driver, once no CI job or nix build
+      # is running, and never after 05:30.
+      settings.system.auto-upgrade = {
+        nixSecretsKey = "/run/secrets/auto-upgrade/nix-secrets-read-key";
+        reboot = {
+          enable = true;
+          command = "/run/current-system/sw/bin/safe-reboot --wait";
+        };
+      };
       deployment.ip = "100.68.255.30";
       users.cody = {
         extraGroups = [
@@ -192,6 +202,7 @@
         den.aspects.THEBATTLESHIP-kache # one kache store for cody and the FastTrackStudios runners
         den.aspects.THEBATTLESHIP-kache-nix-sandbox # that store inside the nix sandbox, for builds that opt in (studio's release image)
         den.aspects.THEBATTLESHIP-remote-reboot # autologin at boot + safe-reboot (waits for CI jobs and nix builds)
+        den.aspects.THEBATTLESHIP-auto-upgrade # 03:00 upgrade from origin/main, reboot for new kernel/driver
         den.aspects.THEBATTLESHIP-btrfs-maintenance
         den.aspects.THEBATTLESHIP-target-sweep # hourly bounded cargo sweep of task/target
         den.aspects.THEBATTLESHIP-starcommand-net
