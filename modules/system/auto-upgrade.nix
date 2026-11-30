@@ -131,7 +131,7 @@ in
 
             rev=$(nix flake metadata --json --refresh "$repo?ref=$branch" | jq -r .revision)
             echo "origin/$branch is $rev"
-            out=$(nix build --no-link --print-out-paths \
+            out=$(nix build --no-eval-cache --no-link --print-out-paths \
               "$repo?rev=$rev#nixosConfigurations.$host.config.system.build.toplevel")
 
             if [ "$out" = "$(readlink -f /run/current-system)" ]; then
@@ -241,7 +241,7 @@ in
             rev=$(as_user nix flake metadata --json --refresh "$repo?ref=$branch" | jq -r .revision)
             echo "origin/$branch is $rev"
             attr="$repo?rev=$rev#darwinConfigurations.$host.system"
-            want=$(as_user nix eval --raw "$attr.outPath")
+            want=$(as_user nix eval --no-eval-cache --raw "$attr.outPath")
             if [ "$want" = "$(readlink /run/current-system)" ]; then
               echo "already running $want"
               exit 0
@@ -256,7 +256,9 @@ in
                 echo "${cfg.copyFrom} doesn't have $want; building"
               fi
             ''}
-            out=$(as_user nix build --no-link --print-out-paths "$attr")
+            # No eval cache anywhere here: after a GC it can name .drv files
+            # that are gone ("don't know how to recreate store derivation").
+            out=$(as_user nix build --no-eval-cache --no-link --print-out-paths "$attr")
 
             echo "activating $out"
             nix-env -p /nix/var/nix/profiles/system --set "$out"
