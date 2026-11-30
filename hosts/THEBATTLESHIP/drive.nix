@@ -24,42 +24,69 @@ let
   otel.OTEL_EXPORTER_OTLP_ENDPOINT = "http://127.0.0.1:4318";
 in
 {
-  den.aspects."cody@THEBATTLESHIP".homeManager = {
-    imports = [ inputs.drive.homeManagerModules.default ];
+  den.aspects."cody@THEBATTLESHIP".homeManager =
+    {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
+    {
+      imports = [ inputs.drive.homeManagerModules.default ];
 
-    services.drive = {
-      enable = true;
+      # Desktop indexers never walk ~/Drive: its Devices/ folder lists other
+      # computers' disks over the network, and a walk of every file there is
+      # what once hung programs on the mount (drive#216).
+      #   - elephant (the launcher's files provider, run by Loft) runs `fd`
+      #     over $HOME; read when Loft next starts it.
+      #   - baloo rewrites baloofilerc itself, so the folder is appended to its
+      #     list (never `balooctl6 config add`, which replaces the list).
+      xdg.configFile."elephant/files.toml".text = ''
+        ignored_dirs = ["${config.home.homeDirectory}/Drive"]
+      '';
+      home.activation.balooSkipsDrive = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        kread=${pkgs.kdePackages.kconfig}/bin/kreadconfig6
+        kwrite=${pkgs.kdePackages.kconfig}/bin/kwriteconfig6
+        cur="$($kread --file baloofilerc --group General --key 'exclude folders' || true)"
+        case ",$cur," in
+          *",$HOME/Drive/,"* | *",$HOME/Drive,"*) ;;
+          *) $DRY_RUN_CMD $kwrite --file baloofilerc --group General --key 'exclude folders' "''${cur:+$cur,}$HOME/Drive/" ;;
+        esac
+      '';
 
-      # drive mount ~/Drive (unit drive-mount; was `drive`).
-      mount.enable = true;
-      mount.environment = otel;
-
-      # drive-app --background in the tray (unit drive-desktop).
-      desktop.enable = true;
-
-      # drive-node (unit drive-server; was `drive-node`).
-      server = {
+      services.drive = {
         enable = true;
-        listen = "127.0.0.1:8096";
-        workingDirectory = "${checkout}/drive";
-        dataDir = "data";
-        org = "codywright";
-        issuer = "https://auth.fasttrackstudio.app";
-        environment = otel;
-      };
 
-      web = {
-        enable = true;
-        apps = {
-          "/" = "target/dx/drive-app/release/web/public";
-          "/studio" = "${checkout}/studio/target/dx/studio-app/debug/web/public";
-          "/season" = "${checkout}/season/target/dx/season/release/web/public";
-          "/frame" = "${checkout}/frame-app/target/dx/frame-app/release/web/public";
+        # drive mount ~/Drive (unit drive-mount; was `drive`).
+        mount.enable = true;
+        mount.environment = otel;
+
+        # drive-app --background in the tray (unit drive-desktop).
+        desktop.enable = true;
+
+        # drive-node (unit drive-server; was `drive-node`).
+        server = {
+          enable = true;
+          listen = "127.0.0.1:8096";
+          workingDirectory = "${checkout}/drive";
+          dataDir = "data";
+          org = "codywright";
+          issuer = "https://auth.fasttrackstudio.app";
+          environment = otel;
         };
-      };
 
-      # Every published release, switched as soon as it is fetched.
-      autoUpdate.restart = "immediate";
+        web = {
+          enable = true;
+          apps = {
+            "/" = "target/dx/drive-app/release/web/public";
+            "/studio" = "${checkout}/studio/target/dx/studio-app/debug/web/public";
+            "/season" = "${checkout}/season/target/dx/season/release/web/public";
+            "/frame" = "${checkout}/frame-app/target/dx/frame-app/release/web/public";
+          };
+        };
+
+        # Every published release, switched as soon as it is fetched.
+        autoUpdate.restart = "immediate";
+      };
     };
-  };
 }
