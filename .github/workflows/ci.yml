@@ -17,8 +17,13 @@ on:
 # against the host's /nix/store and daemon: what the host already has is
 # not rebuilt or downloaded. The repo is public, so those jobs skip a fork's
 # PR (the `if:`), and the runners' job gate refuses one whatever a
-# workflow says. Builds land in the host's store, not in cachix. voyager
-# (Darwin) stays on a hosted runner.
+# workflow says. Builds land in the host's store, not in cachix.
+#
+# voyager + airlock (Darwin) build on a hosted macos-latest runner: a fresh
+# VM with an empty /nix/store every run, so anything not in a cache is
+# compiled there (70-170 min). They run only on a push to main (a merge) or
+# a manual dispatch of CI, never on a PR or the nightly lock bump. The Macs
+# build for themselves at 03:00 and stay put if that fails.
 
 # A newer push to a PR branch cancels the older run; main's runs all finish.
 concurrency:
@@ -136,7 +141,8 @@ jobs:
   build-voyager:
     name: Build voyager + airlock
     runs-on: macos-latest
-    if: ${{ github.event_name != 'pull_request' || github.head_ref != 'chore/nightly-flake-update' }}
+    # github.workflow is the caller's name when nightly-update.yml calls this.
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.workflow == 'CI') }}
     needs: check
     steps:
       - uses: actions/checkout@v4

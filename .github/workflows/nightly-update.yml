@@ -2,7 +2,9 @@ name: Nightly flake update
 
 # Every night, ahead of the hosts' 03:00 upgrade (modules/system/auto-upgrade.nix):
 #   1. `nix flake update` on a fresh main, pushed to chore/nightly-flake-update
-#   2. ci.yml on that branch: flake check, THEBATTLESHIP (+ microvm), voyager, airlock
+#   2. ci.yml on that branch: flake check, THEBATTLESHIP (+ microvm). Not the
+#      Macs: a hosted Darwin build (70-170 min) would miss 03:00, and they
+#      build for themselves then (a failure leaves them where they are).
 #   3. all green -> a PR, squash-merged by fts-forge[bot]; the hosts pick it up
 #      at 03:00. Anything red -> the PR stays open, nothing merges, and the
 #      hosts re-apply the main they already run.
