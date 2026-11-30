@@ -4,13 +4,19 @@
 #   user services (pipewire, cua-driver, sunshine, the Studio clock) and the
 #   remote desktops are up without anyone at the keyboard. A logout still
 #   lands on the login screen (SDDM's Relogin stays off).
+# - Lock at autologin: that first session locks itself a few seconds in, so
+#   someone at the desk after an unattended (3 am) reboot meets the lock
+#   screen. Only the first graphical session of a boot locks (a marker in
+#   cody's runtime dir, which lingering keeps until reboot). Agent services
+#   (t3code, the agent user's units) don't wait for any of this: cody and
+#   agent linger, so their user managers start at boot.
 # - `safe-reboot`: reboots only when nothing would be cut off — no GitHub
 #   Actions job running on the runners, no nix build in flight — or waits
 #   for that, or forces it.
 { den, ... }:
 {
   den.aspects.THEBATTLESHIP-remote-reboot = {
-    description = "Autologin into cody's session at boot, and safe-reboot: reboot once no CI job or nix build is running";
+    description = "Autologin into cody's session at boot (locked straight away), and safe-reboot: reboot once no CI job or nix build is running";
     nixos =
       { pkgs, ... }:
       let
@@ -85,6 +91,27 @@
         };
 
         environment.systemPackages = [ safe-reboot ];
+
+        systemd.user.services.lock-after-autologin = {
+          description = "Lock the autologin session once per boot";
+          wantedBy = [ "graphical-session.target" ];
+          after = [ "graphical-session.target" ];
+          unitConfig.ConditionUser = "cody";
+          path = [
+            pkgs.coreutils
+            pkgs.systemd
+          ];
+          serviceConfig.Type = "oneshot";
+          script = ''
+            marker="$XDG_RUNTIME_DIR/autologin-locked"
+            [ -e "$marker" ] && exit 0
+            touch "$marker"
+            # Let kscreenlocker come up with the session first.
+            sleep 8
+            session=$(loginctl show-user "$USER" -p Display --value)
+            [ -n "$session" ] && loginctl lock-session "$session"
+          '';
+        };
       };
   };
 }

@@ -5,26 +5,40 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # nightly-update.yml gates its lock bump on these same jobs.
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch to check out and build
+        type: string
+        required: true
 
 # The Linux jobs run on THEBATTLESHIP's `nix-config` runners (STA-621),
 # against the host's /nix/store and daemon: what the host already has is
 # not rebuilt or downloaded. The repo is public, so those jobs skip a fork's
 # PR (the `if:`), and the runners' job gate refuses one whatever a
-# workflow says. Builds land in the host's store, not in cachix. voyager
-# (Darwin) stays on a hosted runner.
+# workflow says. Builds land in the host's store, not in cachix.
+#
+# voyager + airlock (Darwin) build on airlock's own runner, against its
+# store (hosts/airlock/nix-config-runner.nix). They run only on a push to
+# main (a merge) or a manual dispatch of CI, never on a PR or the nightly
+# lock bump. The Macs build for themselves at 03:00 and stay put if that
+# fails.
 
 # A newer push to a PR branch cancels the older run; main's runs all finish.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ inputs.ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
     name: nix flake check
     runs-on: [self-hosted, nix-config]
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'chore/nightly-flake-update') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       # nix-secrets is a private flake input (ssh://git@github.com/...), which a
       # hosted runner has no key for. Mint a short-lived fts-forge App token
@@ -55,10 +69,12 @@ jobs:
   build-vm:
     name: Build THEBATTLESHIP-vm
     runs-on: [self-hosted, nix-config]
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'chore/nightly-flake-update') }}
     needs: check
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       # nix-secrets is a private flake input (ssh://git@github.com/...), which a
       # hosted runner has no key for. Mint a short-lived fts-forge App token
@@ -89,10 +105,12 @@ jobs:
   build-THEBATTLESHIP:
     name: Build THEBATTLESHIP
     runs-on: [self-hosted, nix-config]
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'chore/nightly-flake-update') }}
     needs: check
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       # nix-secrets is a private flake input (ssh://git@github.com/...), which a
       # hosted runner has no key for. Mint a short-lived fts-forge App token
@@ -121,15 +139,21 @@ jobs:
         run: nix build .#nixosConfigurations.THEBATTLESHIP.config.system.build.toplevel -L
 
   build-voyager:
-    name: Build voyager
-    runs-on: macos-latest
+    name: Build voyager + airlock
+    # airlock's own runner (hosts/airlock/nix-config-runner.nix), on its
+    # /nix/store; its job gate admits only a push to main or a dispatch.
+    runs-on: [self-hosted, nix-config-darwin]
+    # github.workflow is the caller's name when nightly-update.yml calls this.
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.workflow == 'CI') }}
     needs: check
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
-      # nix-secrets is a private flake input (ssh://git@github.com/...), which a
-      # hosted runner has no key for. Mint a short-lived fts-forge App token
-      # that can only read it, and point the input's ssh URL at HTTPS with it.
+      # nix-secrets is a private flake input (ssh://git@github.com/...). Mint a
+      # short-lived fts-forge App token that can only read it, and point the
+      # input's ssh URL at HTTPS with it.
       - id: nix-secrets-token
         uses: actions/create-github-app-token@v2
         with:
@@ -143,18 +167,23 @@ jobs:
         env:
           TOKEN: ${{ steps.nix-secrets-token.outputs.token }}
         run: |
-          git config --global \
+          # A gitconfig of the job's own, in RUNNER_TEMP (emptied after every
+          # job): the runner's HOME outlives the job.
+          echo "GIT_CONFIG_GLOBAL=$RUNNER_TEMP/gitconfig" >> "$GITHUB_ENV"
+          git config --file "$RUNNER_TEMP/gitconfig" \
             url."https://x-access-token:${TOKEN}@github.com/Codys-Wright/nix-secrets".insteadOf \
             "ssh://git@github.com/Codys-Wright/nix-secrets"
 
-      - uses: DeterminateSystems/nix-installer-action@main
+      - name: Build voyager + airlock
+        run: |
+          nix build --no-link --print-out-paths -L \
+            .#darwinConfigurations.voyager.config.system.build.toplevel \
+            .#darwinConfigurations.airlock.config.system.build.toplevel \
+            | tee "$RUNNER_TEMP/out-paths"
 
-      - uses: DeterminateSystems/magic-nix-cache-action@main
-
-      - uses: cachix/cachix-action@v15
-        with:
-          name: fleet
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-
-      - name: Build Darwin system
-        run: nix build .#darwinConfigurations.voyager.config.system.build.toplevel -L
+      # Only these two closures (not a whole-store diff: airlock's store is
+      # shared with its other runners), so voyager can substitute them.
+      - name: Push the closures to fleet.cachix.org
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: xargs nix run nixpkgs#cachix -- push fleet < "$RUNNER_TEMP/out-paths"

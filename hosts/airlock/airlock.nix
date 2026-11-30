@@ -23,6 +23,8 @@
         sshPort = 22;
         sshUser = "rat";
       };
+      # 03:00 upgrade from origin/main, built as rat (modules/system/auto-upgrade.nix).
+      settings.system.auto-upgrade.buildUser = "rat";
     };
   };
 
@@ -30,6 +32,8 @@
     # starcommand Hermes runs `airlock` profile sessions here over SSH.
     includes = [
       den.aspects.airlock-kache # kache for rat and the runners, store on the build disk
+      <fleet.system/auto-upgrade> # nightly upgrade from origin/main
+      den.aspects.airlock-nix-config-runner # nix-config CI's Darwin builds, on this store
       (<fleet.coding.cli/hermes-node> { user = "rat"; })
       # Teley (:8787) + OTLP collector (:4318), always on, run as rat.
       (<fleet.coding.cli/teley-launchd> { user = "rat"; })
@@ -84,6 +88,9 @@
         # (dx / xcodebuild driven over SSH) can reach airlock.
         users.users.rat.openssh.authorizedKeys.keys = [
           ssh-keys.personal.cody
+          # voyager's auto-upgrade copies its system closure from this store
+          # (built here by CI): read-only `nix-store --serve`, nothing else.
+          ''restrict,command="/nix/var/nix/profiles/default/bin/nix-store --serve" ${ssh-keys.personal.voyager}''
         ];
       };
   };

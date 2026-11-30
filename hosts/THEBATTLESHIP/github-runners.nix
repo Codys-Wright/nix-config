@@ -470,6 +470,8 @@ in
           [ "$p_repo" = "$repo" ] || deny "payload repository $p_repo"
           case "$event" in
             push) [ "$ref" = refs/heads/main ] || deny "push to ''${ref:-?}" ;;
+            # nightly-update.yml: a schedule only ever runs main's own files.
+            schedule) [ "$ref" = refs/heads/main ] || deny "schedule on ''${ref:-?}" ;;
             workflow_dispatch) ;;
             pull_request)
               head="$(jq -er '.pull_request.head.repo.full_name' "$payload" 2>/dev/null)" \

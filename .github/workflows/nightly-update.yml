@@ -1,0 +1,154 @@
+name: Nightly flake update
+
+# Every night, ahead of the hosts' 03:00 upgrade (modules/system/auto-upgrade.nix):
+#   1. `nix flake update` on a fresh main, pushed to chore/nightly-flake-update
+#   2. ci.yml on that branch: flake check, THEBATTLESHIP (+ microvm). Not the
+#      Macs: their build runs on airlock after the merge (a push to main), and they
+#      build for themselves then (a failure leaves them where they are).
+#   3. all green -> a PR, squash-merged by fts-forge[bot]; the hosts pick it up
+#      at 03:00. Anything red -> the PR stays open, nothing merges, and the
+#      hosts re-apply the main they already run.
+# No lock change -> nothing after step 1.
+#
+# 09:30 UTC = 01:30 PST / 02:30 PDT. The Linux jobs run on THEBATTLESHIP's
+# nix-config runners, so the 03:00 build there is a store hit.
+
+on:
+  schedule:
+    - cron: "30 9 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-flake-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BRANCH: chore/nightly-flake-update
+
+jobs:
+  bump:
+    name: nix flake update
+    runs-on: [self-hosted, nix-config]
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      summary: ${{ steps.update.outputs.summary }}
+    steps:
+      - id: forge-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.FORGE_APP_ID }}
+          private-key: ${{ secrets.FORGE_APP_PRIVATE_KEY }}
+          owner: Codys-Wright
+          repositories: nix-config
+          permission-contents: write
+
+      - id: nix-secrets-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.FORGE_APP_ID }}
+          private-key: ${{ secrets.FORGE_APP_PRIVATE_KEY }}
+          owner: Codys-Wright
+          repositories: nix-secrets
+          permission-contents: read
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ steps.forge-token.outputs.token }}
+
+      - name: jq + gh from the flake's nixpkgs
+        run: |
+          nix build --no-link --print-out-paths --inputs-from . nixpkgs#jq.bin nixpkgs#gh \
+            | sed 's|$|/bin|' >> "$GITHUB_PATH"
+
+      - name: Read nix-secrets with the job's token
+        env:
+          TOKEN: ${{ steps.nix-secrets-token.outputs.token }}
+        run: |
+          echo "GIT_CONFIG_GLOBAL=$RUNNER_TEMP/gitconfig" >> "$GITHUB_ENV"
+          git config --file "$RUNNER_TEMP/gitconfig" \
+            url."https://x-access-token:${TOKEN}@github.com/Codys-Wright/nix-secrets".insteadOf \
+            "ssh://git@github.com/Codys-Wright/nix-secrets"
+
+      - id: update
+        run: |
+          set -euo pipefail
+          cp flake.lock "$RUNNER_TEMP/old.lock"
+          nix flake update
+          if git diff --quiet -- flake.lock; then
+            echo "flake.lock unchanged"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Inputs whose locked rev moved, as "name old→new" (short revs).
+          summary=$(jq -rn --slurpfile a "$RUNNER_TEMP/old.lock" --slurpfile b flake.lock '
+            [$b[0].nodes | to_entries[] | .key as $k
+             | select(.value.locked != null)
+             | ($a[0].nodes[$k].locked // {}) as $o
+             | select(($o.rev // $o.narHash) != (.value.locked.rev // .value.locked.narHash))
+             | "- `\($k)` \(($o.rev // "new")[0:8]) → \((.value.locked.rev // "-")[0:8])"]
+            | join("\n")')
+          {
+            echo "changed=true"
+            echo "summary<<EOF"
+            echo "$summary"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          git config user.name "fts-forge[bot]"
+          git config user.email "fts-forge[bot]@users.noreply.github.com"
+          git commit -m "chore: nightly flake update ($(date -u +%F))" -- flake.lock
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+
+  ci:
+    needs: bump
+    if: needs.bump.outputs.changed == 'true'
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: chore/nightly-flake-update
+    secrets: inherit
+
+  merge:
+    name: Open + merge the PR
+    needs: [bump, ci]
+    if: ${{ always() && needs.bump.outputs.changed == 'true' }}
+    runs-on: [self-hosted, nix-config]
+    steps:
+      - id: forge-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.FORGE_APP_ID }}
+          private-key: ${{ secrets.FORGE_APP_PRIVATE_KEY }}
+          owner: Codys-Wright
+          repositories: nix-config
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: gh
+        run: nix build --no-link --print-out-paths nixpkgs#gh | sed 's|$|/bin|' >> "$GITHUB_PATH"
+
+      - env:
+          GH_TOKEN: ${{ steps.forge-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          CI_RESULT: ${{ needs.ci.result }}
+          SUMMARY: ${{ needs.bump.outputs.summary }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="chore: nightly flake update ($(date -u +%F))"
+          body=$(printf '%s\n\n%s\n\nBuilt by %s: %s' \
+            "Inputs moved:" "$SUMMARY" "$RUN_URL" "$CI_RESULT")
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"
+            pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          fi
+          if [ "$CI_RESULT" != "success" ]; then
+            echo "::error::builds $CI_RESULT: PR #$pr left open, nothing merged"
+            exit 1
+          fi
+          gh pr merge "$pr" --squash --delete-branch
