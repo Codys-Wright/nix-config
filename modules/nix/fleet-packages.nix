@@ -32,6 +32,7 @@ let
     "inferno"
     "melonloader-installer"
     "statime"
+    "solidcraft"
     "vcv-rack"
   ];
   attrName = n: if builtins.elem n collides then "fleet-${n}" else n;
