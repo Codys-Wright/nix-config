@@ -54,6 +54,7 @@
         # KWin scripts; Loft's patched KWin (loft #71) gives every script a
         # fresh id, and Loft's scripts heal themselves on stock KWin.
         <fleet.apps._.misc/opendeck>
+        <fleet.apps._.misc/solidcraft>
         <fleet.apps/browsers/firefox_webapps>
         (<fleet.apps/default-file-manager> "nautilus")
         (<fleet.apps/default-browser> "brave")
