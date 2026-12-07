@@ -225,6 +225,10 @@
           # Minecraft runs as a k3s hostPort workload on this node.
           networking.firewall.allowedTCPPorts = [ 25565 ];
 
+          # Studio follows Ableton Live on voyager: the Studio Follow device
+          # and the Studio Link script send OSC to UDP 9000, on the wired LAN.
+          networking.firewall.interfaces.enp11s0.allowedUDPPorts = [ 9000 ];
+
           # automatic + --delete-older-than 7d come from <fleet/nix-settings>.
           nix.gc.dates = "weekly";
 
