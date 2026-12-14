@@ -29,6 +29,9 @@
       settings.desktop.session = "loft";
       # ua_apollo binds an Apollo the moment it appears (boot or hot-plug).
       settings.audio.open-apollo.autoload = true;
+      # Console input strips, so the Twin X records (needs
+      # ua-dsp-modules.tar in the store: modules/audio/open-apollo/_dsp-modules.nix).
+      settings.audio.open-apollo.inputStrips = true;
       # 03:00 upgrade from origin/main (hosts/THEBATTLESHIP/auto-upgrade.nix);
       # reboots only for a new kernel/driver, once no CI job or nix build
       # is running, and never after 05:30.

@@ -15,6 +15,9 @@ stdenv.mkDerivation {
   inherit src;
   sourceRoot = "${src.name}/driver";
 
+  # Our own, until upstream has them.
+  patches = [ ./twin-x-gen1-input-strips.patch ];
+
   nativeBuildInputs = kernel.moduleBuildDependencies;
   makeFlags = kernelModuleMakeFlags ++ [
     "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"

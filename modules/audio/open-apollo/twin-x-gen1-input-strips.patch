@@ -1,0 +1,23 @@
+Build the input strips on the Apollo Twin X (Gen 1) too.
+
+devices/apollo-twin-x.json has the Gen 2's input layout: ANALOG 1/2 on
+synch_in 0/1 and VIRTUAL 1-8 on 24-31 (devices/apollo-twin-x-gen-2.json).
+Without the strips a Linux cold start records digital silence from the
+analog inputs.
+
+--- a/ua_strips.c
++++ b/ua_strips.c
+@@ -782,6 +782,13 @@
+ 	 * 48 kHz: six strips live after a cold start, Mic 1 records and
+ 	 * reaches the monitor mix.
+ 	 */
++	/*
++	 * Twin X (Gen 1): devices/apollo-twin-x.json has the Gen 2's layout,
++	 * ANALOG 1/2 on synch_in 0/1 and VIRTUAL 1-8 on 24-31. Without the
++	 * strips a Linux cold start records digital silence from the analog
++	 * inputs.
++	 */
++	{ UA_DEV_APOLLO_TWIN_X, 0, 0x18 },
+ 	{ UA_DEV_APOLLO_TWIN_X_GEN2, 0, 0x18 },
+ 	{ UA_DEV_APOLLO_TWIN_X_GEN2_B, 0, 0x18 },
+ 	{ UA_DEV_APOLLO_TWIN_X_GEN2_TB4, 0, 0x18 },

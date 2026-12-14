@@ -8,9 +8,11 @@
 #   - /dev/ua_apolloN access for the logged-in user and the audio group,
 #     and the mixer daemon as a user service that udev starts when the
 #     node appears (TCP 4710 Console / 4720 mixer protocol);
-#   - not the UA DSP files (/lib/firmware/universal-audio, from a Windows
-#     UAD install): needed only for input_strips / plugin_host, which are
-#     off by default;
+#   - with `inputStrips`, the Console input strips (input_strips=1) and
+#     their DSP modules: UA's own files, taken from a UAD install and added
+#     to the store by hand (_dsp-modules.nix), never kept in this repo.
+#     Without them the analog inputs record digital silence after a Linux
+#     cold start. Plug-in hosting (plugin_host) stays off;
 #   - not upstream's PipeWire/WirePlumber/UCM profiles: the raw ALSA
 #     device is enough to start with.
 #
@@ -35,6 +37,15 @@ in
       description = "Load ua_apollo automatically when an Apollo appears (otherwise modprobe it by hand)";
     };
 
+    # Needs ua-dsp-modules.tar in the store (see _dsp-modules.nix) and an
+    # Apollo power-cycled with the driver loaded (strips another OS left are
+    # never touched).
+    settings.inputStrips = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Build the Console input strips so the analog inputs record (x4, Twin X Gen 1/2)";
+    };
+
     includes = [
       (
         { host, ... }:
@@ -48,6 +59,12 @@ in
             in
             {
               boot.extraModulePackages = [ kmod ];
+              boot.extraModprobeConfig = lib.mkIf host.settings.audio.open-apollo.inputStrips ''
+                options ua_apollo input_strips=1
+              '';
+              hardware.firmware = lib.optional host.settings.audio.open-apollo.inputStrips (
+                pkgs.callPackage ./_dsp-modules.nix { }
+              );
               boot.blacklistedKernelModules = lib.optional (
                 !host.settings.audio.open-apollo.autoload
               ) "ua_apollo";
