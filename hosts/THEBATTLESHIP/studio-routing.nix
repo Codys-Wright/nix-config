@@ -11,6 +11,24 @@
       }:
       {
         services.pipewire = {
+          # Apollo Twin X (open-apollo, Thunderbolt): playback and capture run
+          # off one hardware clock, but PipeWire names them as two clocks
+          # (api.alsa.p-N / c-N), so the playback node gets rate-matched with
+          # an adaptive resampler (~27 frames at quality 4). One clock name
+          # removes that; quality 0 keeps the resampler at ~7 frames whenever
+          # the Twin does follow another device (the Galaxy as graph driver).
+          # Measured 2026-12-14: q32 analog round trip 278 frames before.
+          # Matched by card name, not PCI address (that moves with the
+          # Thunderbolt chain).
+          wireplumber.extraConfig."81-apollo-twin-x"."monitor.alsa.rules" = [
+            {
+              matches = [ { "alsa.card_name" = "Apollo Twin X"; } ];
+              actions.update-props = {
+                "clock.name" = "api.alsa.ua-twin-x";
+                "resample.quality" = 0;
+              };
+            }
+          ];
           wireplumber.extraConfig."80-pro-audio-usb"."monitor.alsa.rules" = [
             {
               matches = [
