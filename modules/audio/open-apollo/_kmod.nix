@@ -16,7 +16,10 @@ stdenv.mkDerivation {
   sourceRoot = "${src.name}/driver";
 
   # Our own, until upstream has them.
-  patches = [ ./twin-x-gen1-input-strips.patch ];
+  patches = [
+    ./twin-x-gen1-input-strips.patch
+    ./strip-record-delay-off.patch
+  ];
 
   nativeBuildInputs = kernel.moduleBuildDependencies;
   makeFlags = kernelModuleMakeFlags ++ [

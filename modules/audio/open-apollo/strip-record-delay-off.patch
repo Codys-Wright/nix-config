@@ -1,0 +1,28 @@
+Build the input strips without the captured 200-sample record delay.
+
+The captured Solo USB strip parameters (m0 words 5/6 = 0x100 / 0xc8) are
+plugin_delay.plan_compensation()'s output for MaxDelayComp "Medium" with no
+plug-ins: a 256-sample delay line holding a 200-sample record delay. Every
+strip the driver builds replays it, so the analog inputs are ~4.2 ms late at
+48 kHz. With compensation Off the policy's record delay is 0.
+
+--- a/ua_strips.c	2026-12-14 14:38:40.401359954 -0800
++++ b/ua_strips.c	2026-12-14 14:38:40.416871593 -0800
+@@ -408,7 +408,7 @@
+  */
+ static const u32 ua_strip_input_m0[9] = {
+ 	0x00df7fe4, 0x40000000, 0x00000001, 0x00000001, 0x00000004, 0x00000100,
+-	0x000000c8, 0x3a888889, 0x3b83126f,
++	0x00000000 /* record delay: 0, not the capture's 200 */, 0x3a888889, 0x3b83126f,
+ };
+ 
+ /* A strip kind's private rows; their count in @n */
+@@ -537,7 +537,7 @@
+ 
+ static const u32 ua_strip_usb_m0a[18] = {
+ 	0x0f1f7fe4, 0x40000000, 0x00000001, 0x00000001, 0x00000004, 0x00000100,
+-	0x000000c8, 0x3a888889, 0xc0000000, 0xc0000000, 0x00000010, 0x0000004b,
++	0x00000000 /* record delay: 0, not the capture's 200 */, 0x3a888889, 0xc0000000, 0xc0000000, 0x00000010, 0x0000004b,
+ 	0x41000000, 0x3ada740e, 0xffffffff, 0x00000001, 0xffffffff, 0x00000001,
+ };
+ static const u32 ua_strip_usb_m0b[16] = {
