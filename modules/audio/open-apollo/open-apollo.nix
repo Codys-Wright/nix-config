@@ -1,0 +1,82 @@
+# open-apollo: Linux support for Universal Audio Apollo Thunderbolt
+# interfaces (github.com/rolotrealanis98/open-apollo) — the ua_apollo kernel
+# driver and its mixer daemon.
+#
+# What this sets up, and what it leaves out:
+#   - the ua_apollo module, built for the host's kernel (playback needs
+#     nothing else: the driver loads no UA firmware by default);
+#   - /dev/ua_apolloN access for the logged-in user and the audio group,
+#     and the mixer daemon as a user service that udev starts when the
+#     node appears (TCP 4710 Console / 4720 mixer protocol);
+#   - not the UA DSP files (/lib/firmware/universal-audio, from a Windows
+#     UAD install): needed only for input_strips / plugin_host, which are
+#     off by default;
+#   - not upstream's PipeWire/WirePlumber/UCM profiles: the raw ALSA
+#     device is enough to start with.
+#
+# The module is installed but not loaded on its own until the host opts in:
+#
+#   den.hosts.x86_64-linux.<host>.settings.audio.open-apollo.autoload = true;
+#
+# Until then `sudo modprobe ua_apollo` loads it by hand (the blacklist only
+# stops loading by PCI id). Thunderbolt devices still need authorizing in
+# bolt (`boltctl enroll --policy auto <uuid>`).
+{ lib, ... }:
+let
+  version = "2.1.0-unstable-2026-12-09";
+in
+{
+  fleet.audio._.open-apollo = {
+    description = "open-apollo: Universal Audio Apollo Thunderbolt driver and mixer daemon";
+
+    settings.autoload = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Load ua_apollo automatically when an Apollo appears (otherwise modprobe it by hand)";
+    };
+
+    includes = [
+      (
+        { host, ... }:
+        {
+          nixos =
+            { config, pkgs, ... }:
+            let
+              src = pkgs.callPackage ./_src.nix { };
+              kmod = config.boot.kernelPackages.callPackage ./_kmod.nix { inherit src version; };
+              daemon = pkgs.callPackage ./_daemon.nix { inherit src version; };
+            in
+            {
+              boot.extraModulePackages = [ kmod ];
+              boot.blacklistedKernelModules = lib.optional (
+                !host.settings.audio.open-apollo.autoload
+              ) "ua_apollo";
+
+              # 70-ua-apollo-access.rules: uaccess + audio group on
+              # /dev/ua_apolloN, and SYSTEMD_USER_WANTS for the daemon. It
+              # has to sort before 73-seat-late.rules, so it ships as a
+              # package rather than extraRules (99-local.rules).
+              services.udev.packages = [ daemon ];
+              environment.systemPackages = [ daemon ];
+
+              systemd.user.services.ua-mixer-daemon = {
+                description = "open-apollo mixer daemon";
+                after = [
+                  "pipewire.service"
+                  "wireplumber.service"
+                ];
+                wants = [ "pipewire.service" ];
+                environment.OA_STATE_DIR = "%S/open-apollo";
+                serviceConfig = {
+                  ExecStart = lib.getExe daemon;
+                  StateDirectory = "open-apollo";
+                  Restart = "on-failure";
+                  RestartSec = 5;
+                };
+              };
+            };
+        }
+      )
+    ];
+  };
+}

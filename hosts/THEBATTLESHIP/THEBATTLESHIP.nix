@@ -133,6 +133,9 @@
         <fleet.music/production>
         <fleet.audio/studio> # musnix RT tuning + RaySession
         <fleet.music._.production/mioctl> # iConnectivity mioXM MIDI router CLI
+        # UA Apollo over Thunderbolt (Twin X, x16D). Installed, not
+        # auto-loaded yet: `sudo modprobe ua_apollo` to try it.
+        <fleet.audio/open-apollo>
 
         # No Dante here any more: a Raspberry Pi is the Dante interface and
         # joins as a USB audio device. The fleet.audio.dante aspects stay for it.
