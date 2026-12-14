@@ -143,6 +143,8 @@
         # UA Apollo over Thunderbolt (Twin X, x16D), hot-pluggable
         # (autoload is on in the host entry above).
         <fleet.audio/open-apollo>
+        # Antelope Galaxy 32 over Thunderbolt: the main interface (snd_galaxy).
+        <fleet.audio/open-antelope>
 
         # No Dante here any more: a Raspberry Pi is the Dante interface and
         # joins as a USB audio device. The fleet.audio.dante aspects stay for it.
