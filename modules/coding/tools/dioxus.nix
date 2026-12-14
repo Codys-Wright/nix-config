@@ -4,8 +4,19 @@
 #
 # The rust toolchain itself (including the wasm32-unknown-unknown target) is
 # provided by modules/coding/lang/rust.nix.
-{ lib, fleet, ... }:
 {
+  lib,
+  fleet,
+  inputs,
+  ...
+}:
+{
+  # dx itself: built from the Dioxus revision the studio workspace pins
+  # (0.8.0-alpha.3), so `dx serve` hot reload speaks the same protocol as the
+  # apps it runs. Move this rev with studio's `dioxus` git rev.
+  flake-file.inputs.dioxus.url = lib.mkDefault "github:DioxusLabs/dioxus/430cfb563f1b70602ef387f0c80f171d84527b41";
+  flake-file.inputs.dioxus.inputs.nixpkgs.follows = "nixpkgs";
+
   flake-file.inputs.dioxus-flake.url = lib.mkDefault "github:FastTrackStudios/Dioxus-Flake";
   flake-file.inputs.dioxus-flake.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -21,7 +32,7 @@
           # pushes every GTK app, the launcher included, onto XWayland).
           (symlinkJoin {
             name = "dioxus-cli-webkit-env";
-            paths = [ dioxus-cli ];
+            paths = [ inputs.dioxus.packages.${pkgs.stdenv.hostPlatform.system}.dioxus-cli ];
             nativeBuildInputs = [ makeWrapper ];
             postBuild = ''
               wrapProgram $out/bin/dx \

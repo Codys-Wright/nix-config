@@ -33,6 +33,10 @@
       flake = false;
     };
     devenv-fleet-nixpkgs.url = "github:NixOS/nixpkgs/8ce4ef6cb6f871616146b9fe26d2a5ae594e94fe";
+    dioxus = {
+      url = "github:DioxusLabs/dioxus/430cfb563f1b70602ef387f0c80f171d84527b41";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     dioxus-flake = {
       url = "github:FastTrackStudios/Dioxus-Flake";
       inputs.nixpkgs.follows = "nixpkgs";
