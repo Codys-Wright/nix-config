@@ -3,7 +3,6 @@ name: CI
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
   # nightly-update.yml gates its lock bump on these same jobs.
   workflow_call:
@@ -13,11 +12,14 @@ on:
         type: string
         required: true
 
+# No pull_request trigger: PRs run no CI (it only slowed merges down; a PR
+# is checked by building it locally). CI runs on a push to main (a merge),
+# a manual dispatch, and the nightly lock bump, which gates its merge on
+# these jobs.
+#
 # The Linux jobs run on THEBATTLESHIP's `nix-config` runners (STA-621),
 # against the host's /nix/store and daemon: what the host already has is
-# not rebuilt or downloaded. The repo is public, so those jobs skip a fork's
-# PR (the `if:`), and the runners' job gate refuses one whatever a
-# workflow says. Builds land in the host's store, not in cachix.
+# not rebuilt or downloaded. Builds land in the host's store, not in cachix.
 #
 # airlock (Darwin) builds on airlock's own runner, against its store
 # (hosts/airlock/nix-config-runner.nix), only on a push to main (a merge) or
@@ -26,16 +28,15 @@ on:
 # airlock's own. The Macs build for themselves at 03:00 and stay put if that
 # fails.
 
-# A newer push to a PR branch cancels the older run; main's runs all finish.
+# Runs for the same ref queue; none is cancelled.
 concurrency:
   group: ci-${{ inputs.ref || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   check:
     name: nix flake check
     runs-on: [self-hosted, nix-config]
-    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'chore/nightly-flake-update') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,7 +71,6 @@ jobs:
   build-vm:
     name: Build THEBATTLESHIP-vm
     runs-on: [self-hosted, nix-config]
-    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'chore/nightly-flake-update') }}
     needs: check
     steps:
       - uses: actions/checkout@v4
@@ -106,7 +106,6 @@ jobs:
   build-THEBATTLESHIP:
     name: Build THEBATTLESHIP
     runs-on: [self-hosted, nix-config]
-    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'chore/nightly-flake-update') }}
     needs: check
     steps:
       - uses: actions/checkout@v4
