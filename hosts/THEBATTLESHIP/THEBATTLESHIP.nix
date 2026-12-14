@@ -27,6 +27,8 @@
       # Boots (autologin) into KDE Plasma with Loft's shell; "Plasma" and
       # "niri" stay at the login screen.
       settings.desktop.session = "loft";
+      # ua_apollo binds an Apollo the moment it appears (boot or hot-plug).
+      settings.audio.open-apollo.autoload = true;
       # 03:00 upgrade from origin/main (hosts/THEBATTLESHIP/auto-upgrade.nix);
       # reboots only for a new kernel/driver, once no CI job or nix build
       # is running, and never after 05:30.
@@ -133,8 +135,8 @@
         <fleet.music/production>
         <fleet.audio/studio> # musnix RT tuning + RaySession
         <fleet.music._.production/mioctl> # iConnectivity mioXM MIDI router CLI
-        # UA Apollo over Thunderbolt (Twin X, x16D). Installed, not
-        # auto-loaded yet: `sudo modprobe ua_apollo` to try it.
+        # UA Apollo over Thunderbolt (Twin X, x16D), hot-pluggable
+        # (autoload is on in the host entry above).
         <fleet.audio/open-apollo>
 
         # No Dante here any more: a Raspberry Pi is the Dante interface and

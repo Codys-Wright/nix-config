@@ -14,14 +14,18 @@
         realtime = false;
       in
       {
-        # Prevent Intel I226-V (igc/enp11s0) PCIe link loss after extended uptime.
-        # The I226-V has a hardware errata where the NIC self-initiates PCIe L1
-        # substates independently of host ASPM, causing "PCIe link lost, device
-        # now detached" after hours of uptime. pci=nommconf forces I/O port access
-        # for PCI config space instead of MMIO, working around the link-drop bug.
+        # ASPM support stays in, but the links stay out of low-power states
+        # (policy=performance: no L0s/L1 wake latency on the audio
+        # interfaces). It used to be `pcie_aspm=off` + `pci=nommconf`, for
+        # the Intel I226-V (enp11s0) link-loss errata, which no longer shows
+        # (no "PCIe link lost" in the journal for 30+ days); EEE-off and the
+        # link-loss watchdog below stay as the safety net. Those two
+        # parameters stopped Linux from requesting PCIe control from the
+        # firmware (_OSC: "OS requires [ExtendedConfig ASPM ClockPM]"), so
+        # native hot-plug was off: Thunderbolt devices that come and go
+        # (the Apollo/Galaxy chain) left stale, dead PCI devices behind.
         boot.kernelParams = [
-          "pcie_aspm=off"
-          "pci=nommconf"
+          "pcie_aspm.policy=performance"
           # Never auto-suspend USB — the TF audio interface must not be
           # power-managed mid-session.
           "usbcore.autosuspend=-1"
