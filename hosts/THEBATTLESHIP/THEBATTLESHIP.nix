@@ -32,6 +32,8 @@
       # Console input strips, so the Twin X records (needs
       # ua-dsp-modules.tar in the store: modules/audio/open-apollo/_dsp-modules.nix).
       settings.audio.open-apollo.inputStrips = true;
+      # Only cody's session runs the Apollo mixer daemons (not agent/bri/joshua).
+      settings.audio.open-apollo.daemonUser = "cody";
       # 03:00 upgrade from origin/main (hosts/THEBATTLESHIP/auto-upgrade.nix);
       # reboots only for a new kernel/driver, once no CI job or nix build
       # is running, and never after 05:30.

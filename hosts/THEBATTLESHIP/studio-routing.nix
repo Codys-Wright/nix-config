@@ -31,11 +31,17 @@
               actions.update-props = {
                 "priority.driver" = 20000;
                 "clock.name" = "api.alsa.galaxy32";
+                "node.description" = "Galaxy 32";
+                "node.nick" = "Galaxy 32";
               };
             }
             {
               matches = [ { "alsa.card_name" = "Apollo x16D"; } ];
-              actions.update-props."clock.name" = "api.alsa.galaxy32";
+              actions.update-props = {
+                "clock.name" = "api.alsa.galaxy32";
+                "node.description" = "Apollo x16D";
+                "node.nick" = "Apollo x16D";
+              };
             }
           ];
           wireplumber.extraConfig."81-apollo-twin-x"."monitor.alsa.rules" = [
@@ -44,6 +50,8 @@
               actions.update-props = {
                 "clock.name" = "api.alsa.ua-twin-x";
                 "resample.quality" = 0;
+                "node.description" = "Apollo Twin X";
+                "node.nick" = "Apollo Twin X";
               };
             }
           ];

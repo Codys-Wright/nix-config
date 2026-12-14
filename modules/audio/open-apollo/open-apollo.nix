@@ -37,6 +37,15 @@ in
       description = "Load ua_apollo automatically when an Apollo appears (otherwise modprobe it by hand)";
     };
 
+    # Every logged-in user's systemd starts the daemon when udev sees an
+    # Apollo, and the first one to bind 4710/4810 wins; on a multi-user host
+    # pin it to the person who mixes.
+    settings.daemonUser = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Only this user's session runs the mixer daemons (null = every user)";
+    };
+
     # Needs ua-dsp-modules.tar in the store (see _dsp-modules.nix) and an
     # Apollo power-cycled with the driver loaded (strips another OS left are
     # never touched).
@@ -128,6 +137,9 @@ in
                     ];
                     wants = [ "pipewire.service" ];
                     environment.OA_STATE_DIR = "%S/open-apollo";
+                    unitConfig.ConditionUser = lib.mkIf (
+                      host.settings.audio.open-apollo.daemonUser != null
+                    ) host.settings.audio.open-apollo.daemonUser;
                     serviceConfig = {
                       ExecStart = "${lib.getExe daemon}${extraArgs}";
                       StateDirectory = "open-apollo";
@@ -140,7 +152,7 @@ in
                   ua-mixer-daemon = unit "" // {
                     description = "open-apollo mixer daemon";
                   };
-                  "ua-mixer-daemon@" = unit " --device /dev/ua_apollo%i" // {
+                  "ua-mixer-daemon@" = lib.recursiveUpdate (unit " --device /dev/ua_apollo%i") {
                     description = "open-apollo mixer daemon for /dev/ua_apollo%i";
                     unitConfig.ConditionPathExists = "/dev/ua_apollo%i";
                   };
