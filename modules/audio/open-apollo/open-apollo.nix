@@ -59,21 +59,44 @@ in
               services.udev.packages = [ daemon ];
               environment.systemPackages = [ daemon ];
 
-              systemd.user.services.ua-mixer-daemon = {
-                description = "open-apollo mixer daemon";
-                after = [
-                  "pipewire.service"
-                  "wireplumber.service"
-                ];
-                wants = [ "pipewire.service" ];
-                environment.OA_STATE_DIR = "%S/open-apollo";
-                serviceConfig = {
-                  ExecStart = lib.getExe daemon;
-                  StateDirectory = "open-apollo";
-                  Restart = "on-failure";
-                  RestartSec = 5;
+              # Thunderbolt chains (hub → Apollo → x16D option card → …) are
+              # hot-plugged, and the default 2 MiB of MMIO a hotplug bridge
+              # reserves runs out a few devices down the chain ("BAR 0 …
+              # can't assign; no space", then "BAR0 too small" from the
+              # driver). Until the next boot, `echo 1 > …/remove` on the
+              # chain's top bridge plus a PCI rescan re-sizes it in place.
+              boot.kernelParams = [ "pci=hpmmiosize=16M" ];
+
+              # One daemon per Apollo: /dev/ua_apollo0 is the plain unit
+              # (port 4710), node N >= 1 the template instance @N, which udev
+              # pulls in for it (port 4710 + 100 × N, picked by the daemon
+              # from the node number; its state file is per serial).
+              systemd.user.services =
+                let
+                  unit = extraArgs: {
+                    after = [
+                      "pipewire.service"
+                      "wireplumber.service"
+                    ];
+                    wants = [ "pipewire.service" ];
+                    environment.OA_STATE_DIR = "%S/open-apollo";
+                    serviceConfig = {
+                      ExecStart = "${lib.getExe daemon}${extraArgs}";
+                      StateDirectory = "open-apollo";
+                      Restart = "on-failure";
+                      RestartSec = 5;
+                    };
+                  };
+                in
+                {
+                  ua-mixer-daemon = unit "" // {
+                    description = "open-apollo mixer daemon";
+                  };
+                  "ua-mixer-daemon@" = unit " --device /dev/ua_apollo%i" // {
+                    description = "open-apollo mixer daemon for /dev/ua_apollo%i";
+                    unitConfig.ConditionPathExists = "/dev/ua_apollo%i";
+                  };
                 };
-              };
             };
         }
       )
