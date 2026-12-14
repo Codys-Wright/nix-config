@@ -90,7 +90,16 @@ in
               environment.systemPackages = [
                 daemon
                 console
-              ];
+              ]
+              # Rebuild the input strips in place (no power cycle): after a
+              # setting that only applies when the strips are built.
+              ++ lib.optional host.settings.audio.open-apollo.inputStrips (
+                pkgs.writeShellScriptBin "apollo-strips-rebuild" ''
+                  echo 1 | sudo tee /sys/module/ua_apollo/parameters/input_strips_rebuild >/dev/null
+                  sleep 2
+                  journalctl -k --since "-5 s" --no-pager | grep -i "input strips" || true
+                ''
+              );
               # uaconsole draws Console's Helvetica/Arial labels with these
               # metric-compatible faces (its own fonts come with the art).
               fonts.packages = [
