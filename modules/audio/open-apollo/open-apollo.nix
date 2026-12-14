@@ -56,6 +56,7 @@ in
               src = pkgs.callPackage ./_src.nix { };
               kmod = config.boot.kernelPackages.callPackage ./_kmod.nix { inherit src version; };
               daemon = pkgs.callPackage ./_daemon.nix { inherit src version; };
+              console = pkgs.callPackage ./_console.nix { inherit src version; };
             in
             {
               boot.extraModulePackages = [ kmod ];
@@ -86,7 +87,16 @@ in
                 ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x1a00", ATTR{device}=="0x0002", ATTR{power/control}="on", ATTR{d3cold_allowed}="0"
                 ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x1d4b", ATTR{power/control}="on", ATTR{d3cold_allowed}="0"
               '';
-              environment.systemPackages = [ daemon ];
+              environment.systemPackages = [
+                daemon
+                console
+              ];
+              # uaconsole draws Console's Helvetica/Arial labels with these
+              # metric-compatible faces (its own fonts come with the art).
+              fonts.packages = [
+                pkgs.urw-base35-fonts
+                pkgs.liberation_ttf
+              ];
 
               # Thunderbolt chains (hub → Apollo → x16D option card → …) are
               # hot-plugged, and the default 2 MiB of MMIO a hotplug bridge
