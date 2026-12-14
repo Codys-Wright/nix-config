@@ -57,6 +57,18 @@ in
               # has to sort before 73-seat-late.rules, so it ships as a
               # package rather than extraRules (99-local.rules).
               services.udev.packages = [ daemon ];
+
+              # Keep the Thunderbolt audio interfaces out of runtime PM from
+              # the moment they appear. With no driver bound yet (autoload
+              # off, or the Galaxy, which has none), the kernel powered them
+              # to D3cold and they never came back ("Unable to change power
+              # state from D3cold to D0"); a device kept active also keeps
+              # the bridges above it awake. 1a00:0002 = Apollo (Thunderbolt),
+              # 1d4b = Antelope.
+              services.udev.extraRules = ''
+                ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x1a00", ATTR{device}=="0x0002", ATTR{power/control}="on", ATTR{d3cold_allowed}="0"
+                ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x1d4b", ATTR{power/control}="on", ATTR{d3cold_allowed}="0"
+              '';
               environment.systemPackages = [ daemon ];
 
               # Thunderbolt chains (hub → Apollo → x16D option card → …) are
