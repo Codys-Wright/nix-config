@@ -20,6 +20,24 @@
           # Measured 2026-12-14: q32 analog round trip 278 frames before.
           # Matched by card name, not PCI address (that moves with the
           # Thunderbolt chain).
+          # Galaxy 32 (open-antelope snd_galaxy): the main interface and the
+          # graph driver, the master clock. The x16D is locked to it over
+          # Dante, so both share one clock name and PipeWire never resamples
+          # between them; everything else (Twin X, TF, USB) follows it with
+          # adaptive resampling.
+          wireplumber.extraConfig."81-galaxy32-main"."monitor.alsa.rules" = [
+            {
+              matches = [ { "alsa.card_name" = "Galaxy32"; } ];
+              actions.update-props = {
+                "priority.driver" = 20000;
+                "clock.name" = "api.alsa.galaxy32";
+              };
+            }
+            {
+              matches = [ { "alsa.card_name" = "Apollo x16D"; } ];
+              actions.update-props."clock.name" = "api.alsa.galaxy32";
+            }
+          ];
           wireplumber.extraConfig."81-apollo-twin-x"."monitor.alsa.rules" = [
             {
               matches = [ { "alsa.card_name" = "Apollo Twin X"; } ];
@@ -36,35 +54,6 @@
                 { "device.name" = "~alsa_card.usb-Fractal_Audio.*"; }
               ];
               actions.update-props."api.alsa.use-acp" = false;
-            }
-            {
-              # TF playback: limit to 2ch stereo to avoid PipeWire upmixing corruption.
-              # The hardware has 34 channels but PipeWire's mixer can't safely convert
-              # 2ch → 34ch (pads with garbage, causing interface errors after ~2sec).
-              # Separate rule below handles the 34ch capture separately.
-              matches = [
-                { "node.name" = "~alsa_output\\.usb-Yamaha_Corporation_Yamaha_TF.*"; }
-              ];
-              actions.update-props = {
-                "audio.channels" = 34;
-                "session.suspend-timeout-seconds" = 0;
-                "node.always-process" = true;
-                "priority.driver" = 10000;
-                "api.alsa.disable-mmap" = true;
-                "api.alsa.disable-batch" = true;
-                "api.alsa.period-size" = 128;
-                "api.alsa.headroom" = 256;
-              };
-            }
-            {
-              # TF capture: 34 channels for loopback/monitoring from hardware
-              matches = [
-                { "node.name" = "~alsa_input\\.usb-Yamaha_Corporation_Yamaha_TF.*"; }
-              ];
-              actions.update-props = {
-                "audio.channels" = 34;
-                "session.suspend-timeout-seconds" = 0;
-              };
             }
             {
               # Axe-FX III: 8-channel USB audio (FL FR FC LFE RL RR FLC FRC).
@@ -99,7 +88,6 @@
           # driver election. The jack.conf approach is ignored by Proton's
           # bundled pipewire libs; WirePlumber node.rules runs server-side
           # and applies regardless of which client library the app uses.
-          # Belt-and-suspenders with the TF headroom increase below.
           wireplumber.extraConfig."91-no-stream-driver"."node.rules" = [
             {
               matches = [ { "media.class" = "~Stream/.*"; } ];
