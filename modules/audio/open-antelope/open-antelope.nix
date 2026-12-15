@@ -166,6 +166,9 @@
         services.udev.extraRules = ''
           # /dev/galaxyN (Manager Server transport): audio group, like the ALSA nodes
           KERNEL=="galaxy[0-9]*", SUBSYSTEM=="misc", GROUP="audio", MODE="0660"
+          # Start the Manager Server when the device appears: at boot the user
+          # session can come up before the Thunderbolt link (ConditionPathExists race)
+          KERNEL=="galaxy0", SUBSYSTEM=="misc", ACTION=="add", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="antelope-manager-server.service"
           # Keep the Galaxy out of runtime D3cold before/without a driver
           ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x1d4b", ATTR{power/control}="on", ATTR{d3cold_allowed}="0"
         '';
