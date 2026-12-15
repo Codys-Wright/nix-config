@@ -139,6 +139,10 @@
       url = "github:FastTrackStudios/reaper-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    reaper-mcp = {
+      url = "github:yiw190/reaper-mcp/v0.6.0";
+      flake = false;
+    };
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";

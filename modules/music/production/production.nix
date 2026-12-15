@@ -23,7 +23,7 @@
   # the user (cody), not the host — co-op/guest accounts on a studio host
   # shouldn't receive REAPER and several GB of plugins.
   fleet.music._.production._.producer = {
-    description = "Per-user music production — REAPER, plugins + plugin-dir links, guitar tooling, Axe-Edit, Spicetify, MuseScore, Studio";
+    description = "Per-user music production — REAPER, plugins + plugin-dir links, guitar tooling, Axe-Edit, Spicetify, MuseScore, Studio, reaper-mcp";
 
     includes = [
       fleet.music._.production._.plugin-links
@@ -34,6 +34,7 @@
       fleet.music._.production._.spicetify
       fleet.music._.production._.musescore
       fleet.music._.production._.studio
+      fleet.music._.production._.reaper-mcp
     ];
   };
 }

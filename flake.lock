@@ -2627,6 +2627,23 @@
         "type": "github"
       }
     },
+    "reaper-mcp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792958352,
+        "narHash": "sha256-nX1SM8kHz+CQKaxYnC71dzaa7dTuG14hY4ADWo2C/uE=",
+        "owner": "yiw190",
+        "repo": "reaper-mcp",
+        "rev": "847504c8e7afb0c39b6a17241c10065228d0f4e8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "yiw190",
+        "ref": "v0.6.0",
+        "repo": "reaper-mcp",
+        "type": "github"
+      }
+    },
     "reaper-sdk": {
       "flake": false,
       "locked": {
@@ -2692,6 +2709,7 @@
         "nvf": "nvf",
         "panix": "panix",
         "reaper-flake": "reaper-flake",
+        "reaper-mcp": "reaper-mcp",
         "rust-overlay": "rust-overlay_10",
         "sops-nix": "sops-nix",
         "spicetify-nix": "spicetify-nix",
