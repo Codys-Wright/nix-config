@@ -29,10 +29,12 @@
             {
               matches = [ { "alsa.card_name" = "Galaxy32"; } ];
               actions.update-props = {
-                # pro-audio: one 64-channel node per direction with ports
-                # capture_1..64 / playback_1..64, numbered like DAW In/Out.
-                # Pinned so patchbay routes keep their port names.
-                "device.profile" = "pro-audio";
+                # The ACP multichannel duplex profile (ports capture_AUX0..63 /
+                # playback_AUX0..63, timer-scheduled at the graph quantum).
+                # NOT pro-audio: that opens the output IRQ-driven with a
+                # 1024-frame period, and as graph driver the Galaxy then
+                # forces a 1024 quantum (~21 ms) on everything.
+                "device.profile" = "output:multichannel-output+input:multichannel-input";
                 "priority.driver" = 20000;
                 "clock.name" = "api.alsa.galaxy32";
                 "node.description" = "Galaxy 32";
