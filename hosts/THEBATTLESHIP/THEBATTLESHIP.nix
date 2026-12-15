@@ -36,6 +36,12 @@
       settings.audio.open-apollo.daemonUser = "cody";
       # Antelope Manager Server reachable from the studio LAN (voyager is on 192.168.1.x).
       settings.audio.open-antelope.managerServerInterfaces = [ "enp11s0" ];
+      # antelope-manager-server in cody's session, read-only (writes need
+      # managerServerAllowWrites, validated in person first).
+      settings.audio.open-antelope.managerServerUser = "cody";
+      # antelope-panel opens this Galaxy (without --use-device the panel only
+      # lists it and never connects).
+      settings.audio.open-antelope.panelDevice = "4202524000109";
       # 03:00 upgrade from origin/main (hosts/THEBATTLESHIP/auto-upgrade.nix);
       # reboots only for a new kernel/driver, once no CI job or nix build
       # is running, and never after 05:30.
