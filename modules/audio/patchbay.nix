@@ -5,6 +5,8 @@
 # serves `ws://<bind>/vox` for the `patchbay` CLI and the desktop window, which
 # joins this engine instead of starting its own.
 #
+# The tray (`patchbay-tray`, fts-patchbay --tray) runs in the graphical session.
+#
 # The binary is not a nix package yet (large dioxus workspace with git deps):
 # the service runs whatever is installed at `binary`, so a dev build goes live
 # with `install -Dm755 target/<profile>/patchbay <binary>` and
@@ -37,6 +39,18 @@
       type = lib.types.str;
       default = "127.0.0.1:4046";
       description = "Where the engine serves /vox (and the browser remote, when bundled)";
+    };
+
+    settings.tray = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Run the tray item (`fts-patchbay --tray`) in the user's graphical session";
+    };
+
+    settings.trayBinary = lib.mkOption {
+      type = lib.types.str;
+      default = "%h/.local/share/patchbay/bin/fts-patchbay";
+      description = "The fts-patchbay desktop binary the tray service runs; systemd specifiers allowed";
     };
 
     includes = [
@@ -81,6 +95,30 @@
                   ExecStart = "${cfg.binary} serve --bind ${cfg.bind}";
                   Restart = "always";
                   RestartSec = 3;
+                };
+              };
+
+              # The tray item (StatusNotifierItem): status, quantum, service
+              # restarts, and the window on click. It only ever joins the
+              # engine above ("Engine offline" while it's down), and needs the
+              # session's display (WebKitGTK), hence graphical-session.target.
+              systemd.user.services.patchbay-tray = lib.mkIf (cfg.user != null && cfg.tray) {
+                description = "Patchbay tray item";
+                wantedBy = [ "graphical-session.target" ];
+                partOf = [ "graphical-session.target" ];
+                after = [
+                  "graphical-session.target"
+                  "patchbay.service"
+                ];
+                unitConfig = {
+                  ConditionUser = cfg.user;
+                  ConditionPathExists = cfg.trayBinary;
+                };
+                path = [ pkgs.systemd ];
+                serviceConfig = {
+                  ExecStart = "${cfg.trayBinary} --tray";
+                  Restart = "on-failure";
+                  RestartSec = 5;
                 };
               };
             };
