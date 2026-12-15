@@ -29,6 +29,10 @@
             {
               matches = [ { "alsa.card_name" = "Galaxy32"; } ];
               actions.update-props = {
+                # pro-audio: one 64-channel node per direction with ports
+                # capture_1..64 / playback_1..64, numbered like DAW In/Out.
+                # Pinned so patchbay routes keep their port names.
+                "device.profile" = "pro-audio";
                 "priority.driver" = 20000;
                 "clock.name" = "api.alsa.galaxy32";
                 "node.description" = "Galaxy 32";
