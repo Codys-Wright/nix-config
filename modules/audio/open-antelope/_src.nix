@@ -4,6 +4,6 @@
 fetchFromGitHub {
   owner = "Codys-Wright";
   repo = "open-antelope";
-  rev = "7a1264cd20f015cee15d0d41abdfb815893b132d";
-  hash = "sha256-LkZH0G3pVCof5PmkDqhASiZy/ri+lxhyMnM01KEScLw=";
+  rev = "b791fff9ebe88fe3a57e09bf3266ee64f57f71e6";
+  hash = "sha256-8DbG5JcSc2qhwh97l6iZbTNxImnKx/DyZn9uFPQFO20=";
 }
