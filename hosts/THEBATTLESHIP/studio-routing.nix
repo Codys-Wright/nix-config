@@ -35,6 +35,11 @@
                 # 1024-frame period, and as graph driver the Galaxy then
                 # forces a 1024 quantum (~21 ms) on everything.
                 "device.profile" = "output:multichannel-output+input:multichannel-input";
+                # Never idle-suspend the main interface: every suspend/resume
+                # restarts the Galaxy's stream, and snd_galaxy's capture
+                # currently comes back as digital silence after a restart
+                # within one driver load (open-antelope bug, 2026-12-14).
+                "session.suspend-timeout-seconds" = 0;
                 "priority.driver" = 20000;
                 "clock.name" = "api.alsa.galaxy32";
                 "node.description" = "Galaxy 32";
