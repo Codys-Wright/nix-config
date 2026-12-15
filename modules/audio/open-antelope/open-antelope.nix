@@ -12,6 +12,35 @@
   fleet.audio._.open-antelope = {
     description = "open-antelope: Antelope Galaxy 32 Thunderbolt driver (snd_galaxy)";
 
+    # Antelope's Manager Server protocol (open-antelope's Linux server, or a
+    # remote Antelope Launcher/panel reaching it): admin TCP 2020, control
+    # TCP 2021 and up, multicast announces on UDP 5008. Opened only on these
+    # interfaces.
+    settings.managerServerInterfaces = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Interfaces to open the Antelope Manager Server ports on (TCP 2020-2060, UDP 5008)";
+    };
+
+    includes = [
+      (
+        { host, ... }:
+        {
+          nixos.networking.firewall.interfaces =
+            lib.genAttrs host.settings.audio.open-antelope.managerServerInterfaces
+              (_: {
+                allowedTCPPortRanges = [
+                  {
+                    from = 2020;
+                    to = 2060;
+                  }
+                ];
+                allowedUDPPorts = [ 5008 ];
+              });
+        }
+      )
+    ];
+
     nixos =
       { config, pkgs, ... }:
       let

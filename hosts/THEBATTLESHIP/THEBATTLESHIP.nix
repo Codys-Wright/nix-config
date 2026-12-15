@@ -34,6 +34,8 @@
       settings.audio.open-apollo.inputStrips = true;
       # Only cody's session runs the Apollo mixer daemons (not agent/bri/joshua).
       settings.audio.open-apollo.daemonUser = "cody";
+      # Antelope Manager Server reachable from the studio LAN (voyager is on 192.168.1.x).
+      settings.audio.open-antelope.managerServerInterfaces = [ "enp11s0" ];
       # 03:00 upgrade from origin/main (hosts/THEBATTLESHIP/auto-upgrade.nix);
       # reboots only for a new kernel/driver, once no CI job or nix build
       # is running, and never after 05:30.
