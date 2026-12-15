@@ -40,6 +40,10 @@
                 # currently comes back as digital silence after a restart
                 # within one driver load (open-antelope bug, 2026-12-14).
                 "session.suspend-timeout-seconds" = 0;
+                # The graph follows the Galaxy's ALSA period: it came up at
+                # 1024 frames after a driver reload and the whole graph ran
+                # at a 1024 quantum (~21 ms). Pin it to the graph quantum.
+                "api.alsa.period-size" = 128;
                 "priority.driver" = 20000;
                 "clock.name" = "api.alsa.galaxy32";
                 "node.description" = "Galaxy 32";
