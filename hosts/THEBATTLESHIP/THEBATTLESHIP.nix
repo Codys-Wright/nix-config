@@ -44,6 +44,10 @@
       # antelope-panel opens this Galaxy (without --use-device the panel only
       # lists it and never connects).
       settings.audio.open-antelope.panelDevice = "4202524000109";
+      # Patchbay engine as cody's user service; the rig config changes at
+      # runtime through the `patchbay` CLI (buses, routes, sinks).
+      settings.audio.patchbay.user = "cody";
+      settings.audio.patchbay.configFile = "%h/.config/fts/patchbay/studio-2026-12.styx";
       # 03:00 upgrade from origin/main (hosts/THEBATTLESHIP/auto-upgrade.nix);
       # reboots only for a new kernel/driver, once no CI job or nix build
       # is running, and never after 05:30.
@@ -155,6 +159,8 @@
         <fleet.audio/open-apollo>
         # Antelope Galaxy 32 over Thunderbolt: the main interface (snd_galaxy).
         <fleet.audio/open-antelope>
+        # Patchbay: the routing engine for all of the above (headless service).
+        <fleet.audio/patchbay>
 
         # No Dante here any more: a Raspberry Pi is the Dante interface and
         # joins as a USB audio device. The fleet.audio.dante aspects stay for it.
