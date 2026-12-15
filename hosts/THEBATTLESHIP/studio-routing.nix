@@ -92,6 +92,22 @@
           extraConfig.pipewire-pulse."92-low-latency"."stream.properties"."node.latency" =
             lib.mkForce "128/48000";
 
+          # REAPER never wires its own JACK ports: on start it connects its
+          # inputs to whatever physical capture ports exist, in listing order
+          # (the camera mic, the Twin, the x16D...). Patchbay owns REAPER's
+          # connections instead (routes: REAPER in 1-64 <- Studio Inputs,
+          # 65-128 <- Studio Processed); its links are external, so they
+          # still work. Read by REAPER's JACK client at start.
+          extraConfig.jack."93-reaper-patchbay-owns-links"."jack.rules" = [
+            {
+              matches = [
+                { "application.process.binary" = ".reaper-wrapped"; }
+                { "application.process.binary" = "reaper"; }
+              ];
+              actions.update-props."jack.self-connect-mode" = "ignore-external";
+            }
+          ];
+
           # Prevent stream clients from competing in the PipeWire clock
           # driver election. The jack.conf approach is ignored by Proton's
           # bundled pipewire libs; WirePlumber node.rules runs server-side
