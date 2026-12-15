@@ -36,9 +36,11 @@
       settings.audio.open-apollo.daemonUser = "cody";
       # Antelope Manager Server reachable from the studio LAN (voyager is on 192.168.1.x).
       settings.audio.open-antelope.managerServerInterfaces = [ "enp11s0" ];
-      # antelope-manager-server in cody's session, read-only (writes need
-      # managerServerAllowWrites, validated in person first).
+      # antelope-manager-server in cody's session.
       settings.audio.open-antelope.managerServerUser = "cody";
+      # Panel edits reach the Galaxy. Its startup writes (set_daw_mode True/32,
+      # set_dc_coupled 1/1, …) match what the macOS panel sends every launch.
+      settings.audio.open-antelope.managerServerAllowWrites = true;
       # antelope-panel opens this Galaxy (without --use-device the panel only
       # lists it and never connects).
       settings.audio.open-antelope.panelDevice = "4202524000109";
