@@ -56,7 +56,7 @@ let
   davinci = (
     stdenv.mkDerivation rec {
       pname = "davinci-resolve${lib.optionalString studioVariant "-studio"}";
-      version = "21.0";
+      version = "21.2.2";
 
       nativeBuildInputs = [
         appimageTools.appimage-exec
@@ -78,9 +78,9 @@ let
             outputHashAlgo = "sha256";
             outputHash =
               if studioVariant then
-                "sha256-v6GoAHiAJ7CGU0LGbAjbWUyjqvdi4Tu4q9A4OblHI3o="
+                "sha256-I/xiICXWL12mzNDTLFCUkwl9hVTLXbA3VUfbSBt5uec="
               else
-                "sha256-HfKrEjuQvZlzIpOrnlORZ1+bcJH/f4KvMHNtmMSvkfg=";
+                "sha256-FABP4dPD/gkK7KvAWOGuy6ZqtFPDfv/piZE1YgeT8/w=";
 
             impureEnvVars = lib.fetchers.proxyImpureEnvVars;
 
@@ -171,7 +171,7 @@ let
           test -e ${lib.escapeShellArg appimageName}
           appimage-exec.sh -x $out ${lib.escapeShellArg appimageName}
 
-          mkdir -p $out/{"Apple Immersive/Calibration",configs,DolbyVision,easyDCP,Extras,Fairlight,GPUCache,logs,Media,"Resolve Disk Database",.crashreport,.license,.LUT}
+          mkdir -p $out/{"Apple Immersive/Calibration",Immersive,configs,DolbyVision,easyDCP,Extras,Fairlight,GPUCache,logs,Media,"Resolve Disk Database",.crashreport,.license,.LUT}
 
           # Install udev rules for Blackmagic hardware (color panels, Speed Editor, Editor Keyboard)
           mkdir -p $out/lib/udev/rules.d
@@ -207,7 +207,11 @@ let
             addDriverRunpath "$program"
           fi
         done
-        ln -s $out/libs/libcrypto.so.1.1 $out/libs/libcrypt.so.1
+        # Older releases bundled OpenSSL 1.1; 21.2+ ships libcrypto.so.3 only and
+        # libcrypt.so.1 then comes from libxcrypt-legacy in the FHS env.
+        if [ -e $out/libs/libcrypto.so.1.1 ]; then
+          ln -s $out/libs/libcrypto.so.1.1 $out/libs/libcrypt.so.1
+        fi
       '';
 
       desktopItems = [
@@ -303,7 +307,8 @@ buildFHSEnv {
       librsvg
       libtool
       libuuid
-      libxcrypt # provides libcrypt.so.1
+      libxcrypt # provides libcrypt.so.2
+      libxcrypt-legacy # provides libcrypt.so.1 (resolve 21.2+ links it; no bundled OpenSSL 1.1 shim)
       libxkbcommon
       nspr
       ocl-icd
@@ -342,19 +347,32 @@ buildFHSEnv {
       zlib
     ];
 
-  extraPreBwrapCmds = lib.optionalString studioVariant ''
+  # 21.2+ creates per-vendor folders (Immersive/Canon, ...) under its install dir
+  # at startup and quits with "Failed to create application support directories"
+  # when it is read-only, so give it a writable one.
+  extraPreBwrapCmds = ''
+    mkdir -p ~/.local/share/DaVinciResolve/Immersive || exit 1
+  ''
+  + lib.optionalString studioVariant ''
     mkdir -p ~/.local/share/DaVinciResolve/license || exit 1
     mkdir -p ~/.local/share/DaVinciResolve/Extras || exit 1
   '';
 
-  extraBwrapArgs = lib.optionals studioVariant [
+  extraBwrapArgs = [
+    ''--bind "$HOME"/.local/share/DaVinciResolve/Immersive ${davinci}/Immersive''
+  ]
+  ++ lib.optionals studioVariant [
     ''--bind "$HOME"/.local/share/DaVinciResolve/license ${davinci}/.license''
     ''--bind "$HOME"/.local/share/DaVinciResolve/Extras ${davinci}/Extras''
   ];
 
   runScript = "${bash}/bin/bash ${writeText "davinci-wrapper" ''
     export QT_XKB_CONFIG_ROOT="${xkeyboard_config}/share/X11/xkb"
-    export QT_PLUGIN_PATH="${davinci}/libs/plugins:$QT_PLUGIN_PATH"
+    # Resolve bundles its own Qt 6. Host Qt/QML paths (Plasma exports Qt 6.12's)
+    # make its QML windows (21.2+ Welcome/onboarding) fail with "Type Button
+    # unavailable", which leaves startup hanging on an invisible window.
+    unset QML_IMPORT_PATH QML2_IMPORT_PATH NIXPKGS_QT6_QML_IMPORT_PATH
+    export QT_PLUGIN_PATH="${davinci}/libs/plugins"
     export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/lib:/usr/lib32:${davinci}/libs
     if [ $# -gt 0 ]; then
       exec "$@"
@@ -382,6 +400,8 @@ buildFHSEnv {
       }
       // lib.optionalAttrs studioVariant {
         "davinci-remote-monitor" = ''"${davinci}/bin/DaVinci Remote Monitor"'';
+        # Blackmagic's stdio MCP server (21.1+ Studio); needs the FHS env's libs.
+        "davinci-resolve-mcp" = "${davinci}/bin/ResolveMCP";
       };
     in
     ''
