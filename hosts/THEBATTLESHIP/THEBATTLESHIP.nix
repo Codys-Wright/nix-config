@@ -96,10 +96,9 @@
         # agent's queued build gates (gate-submit) run in a user unit
         # and wake their Paperclip issue when done (STA-402).
         (<fleet.coding.cli/gate-queue> { user = "agent"; })
-        # Claude Code + Codex go through the fleet proxy on starcommand (10G
-        # fabric), which balances across both Claude subscriptions; per-user
-        # keys keep agent usage apart from Cody's. Costs Code Mode: it
-        # refuses third-party base URLs (#139 dropped the proxy for it).
+        # pi goes through the fleet proxy on starcommand (10G fabric), which
+        # balances across both Claude subscriptions; per-user keys keep agent
+        # usage apart from Cody's.
         (<fleet.coding.cli/cliproxyapi-client> {
           baseUrl = "http://10.10.10.1:8317";
           sopsFile = "${inputs.nix-secrets}/sops/hosts/THEBATTLESHIP.yaml";
@@ -107,6 +106,11 @@
             cody = "cody";
             agent = "agents";
           };
+          # Claude Code and Codex on their own logins for now: the proxy only
+          # routes models its catalog lists, so new ones (Opus 5.6) fail
+          # until upstream catches up. pi stays on the proxy.
+          claude = false;
+          codex = false;
         })
         # Paperclip's native agents: Claude Code + Codex, self-updating.
         (<fleet.coding.cli/agent-clis> { users = [ "agent" ]; })

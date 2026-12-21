@@ -6,6 +6,8 @@
 #     baseUrl = "http://10.10.10.1:8317";      # 10G fabric; LAN hosts use 192.168.1.112
 #     sopsFile = "${inputs.nix-secrets}/sops/hosts/<HOST>.yaml";
 #     users = { cody = "cody"; agent = "agents"; };   # unix user -> proxy key name
+#     claude = false;   # optional: leave Claude Code on its own login (default true)
+#     codex = false;    # optional: leave Codex on its own login (default true)
 #   })
 #
 # - Each user's proxy key comes from sops (`cliproxyapi.api_keys.<key>` in the
@@ -28,7 +30,7 @@
 # NixOS: the host must already import sops-nix (THEBATTLESHIP-sops does).
 # nix-darwin: this imports sops-nix's darwin module and decrypts with the
 # host SSH key.
-{ inputs, ... }:
+{ inputs, lib, ... }:
 let
   keyDir = "/run/secrets/cliproxyapi";
 
@@ -71,6 +73,8 @@ in
       baseUrl,
       sopsFile,
       users,
+      claude ? true,
+      codex ? true,
       ...
     }:
     let
@@ -105,11 +109,18 @@ in
         in
         {
           sops.secrets = secrets "users";
-          environment.etc."claude-code/managed-settings.d/50-cliproxyapi.json".text = builtins.toJSON (
-            claudeSettings "${helper}" baseUrl
-          );
-          environment.etc."codex/config.toml".text = codexConfig "${helper}" baseUrl;
-          environment.etc."pi/models.json".text = builtins.toJSON (piModels "${helper}" baseUrl);
+          environment.etc =
+            lib.optionalAttrs claude {
+              "claude-code/managed-settings.d/50-cliproxyapi.json".text = builtins.toJSON (
+                claudeSettings "${helper}" baseUrl
+              );
+            }
+            // lib.optionalAttrs codex {
+              "codex/config.toml".text = codexConfig "${helper}" baseUrl;
+            }
+            // {
+              "pi/models.json".text = builtins.toJSON (piModels "${helper}" baseUrl);
+            };
           # `L` (not `L+`) leaves a user's own models.json alone.
           systemd.tmpfiles.rules = builtins.concatMap (
             user:
@@ -125,7 +136,7 @@ in
         };
 
       darwin =
-        { lib, pkgs, ... }:
+        { pkgs, ... }:
         let
           helper = mkHelper pkgs;
           dropIn = pkgs.writeText "50-cliproxyapi.json" (
@@ -137,16 +148,29 @@ in
           imports = [ inputs.sops-nix.darwinModules.sops ];
           sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
           sops.secrets = secrets "staff";
-          environment.etc."codex/config.toml".text = codexConfig "${helper}" baseUrl;
-          environment.etc."pi/models.json".text = builtins.toJSON (piModels "${helper}" baseUrl);
+          environment.etc =
+            lib.optionalAttrs codex {
+              "codex/config.toml".text = codexConfig "${helper}" baseUrl;
+            }
+            // {
+              "pi/models.json".text = builtins.toJSON (piModels "${helper}" baseUrl);
+            };
           # nix-darwin only manages /etc; Claude Code's macOS managed dir is
           # under /Library. pi's per-user link is only made when missing, so a
           # user's own models.json wins.
           system.activationScripts.postActivation.text = lib.mkAfter (
-            ''
-              mkdir -p "${dir}"
-              ln -sfn ${dropIn} "${dir}/50-cliproxyapi.json"
-            ''
+            # Outside /etc, so nix-darwin won't remove a stale link itself.
+            (
+              if claude then
+                ''
+                  mkdir -p "${dir}"
+                  ln -sfn ${dropIn} "${dir}/50-cliproxyapi.json"
+                ''
+              else
+                ''
+                  rm -f "${dir}/50-cliproxyapi.json"
+                ''
+            )
             + lib.concatMapStrings (user: ''
               home=$(dscl . -read /Users/${user} NFSHomeDirectory | awk '{print $2}')
               if [ -n "$home" ] && [ ! -e "$home/.pi/agent/models.json" ] && [ ! -L "$home/.pi/agent/models.json" ]; then

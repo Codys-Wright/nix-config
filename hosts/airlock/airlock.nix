@@ -47,11 +47,15 @@
         home = "/Users/rat";
         sopsFile = "${inputs.nix-secrets}/sops/hosts/airlock.yaml";
       })
-      # Claude Code + Codex go through the fleet proxy on starcommand (LAN).
+      # pi goes through the fleet proxy on starcommand (LAN). Claude Code and
+      # Codex use their own logins for now: the proxy only routes models its
+      # catalog lists, so new ones (Opus 5.6) fail until upstream catches up.
       (<fleet.coding.cli/cliproxyapi-client> {
         baseUrl = "http://192.168.1.112:8317";
         sopsFile = "${inputs.nix-secrets}/sops/hosts/airlock.yaml";
         users.rat = "agents";
+        claude = false;
+        codex = false;
       })
     ];
     darwin =
