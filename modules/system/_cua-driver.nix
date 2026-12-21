@@ -20,6 +20,7 @@ let
     inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.pm-cua-driver.overrideAttrs
       (_: {
         inherit version;
+        buildInputs = (import ./_hermes-tool-libs.nix { inherit inputs pkgs; }).cuaDriver;
         srcs = [
           (
             let

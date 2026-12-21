@@ -8,13 +8,14 @@
 let
   # The pinned release. The flake's package reports 0.0.0 unless told its
   # version, and clients that gate on it (Hermex needs >= 0.21.3) refuse it.
-  hermesVersion = "0.22.2";
+  hermesVersion = "1.0.8";
   hermesCli =
     system: inputs.hermes-agent.packages.${system}.default.override { version = hermesVersion; };
 in
 {
   flake-file.inputs.hermes-agent.url = lib.mkDefault "github:NousResearch/hermes-agent/v${hermesVersion}";
-  flake-file.inputs.hermes-agent.inputs.nixpkgs.follows = "nixpkgs";
+  # No nixpkgs.follows: Hermes patches patchelf 0.19.2, which its own
+  # flake.lock pins; ours has 0.15.2, where the patch fails.
 
   fleet.coding._.cli._.hermes-starcommand = {
     description = "Hermes agent package and hermes-starcommand CLI (SSH tunnel to Starcommand Hermes sessions)";

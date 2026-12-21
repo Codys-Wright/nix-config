@@ -17,17 +17,24 @@
       { pkgs, ... }:
       let
         hermes = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system};
+        toolLibs = import ./_hermes-tool-libs.nix { inherit inputs pkgs; };
+        cuaDriverPkg = hermes.pm-cua-driver.overrideAttrs (_: {
+          buildInputs = toolLibs.cuaDriver;
+        });
         # Hermes's own pinned driver ships a bare executable at its root.
         cuaDriver = pkgs.runCommand "cua-driver-bin" { } ''
           mkdir -p $out/bin
-          ln -s ${hermes.pm-cua-driver}/cua-driver $out/bin/cua-driver
+          ln -s ${cuaDriverPkg}/cua-driver $out/bin/cua-driver
         '';
         # Hermes and agent-browser look for Playwright's layout:
         # $PLAYWRIGHT_BROWSERS_PATH/chromium-*/chrome-linux64/chrome.
         playwrightBrowsers = pkgs.linkFarm "hermes-playwright-browsers" [
           {
-            name = "chromium-${hermes.pm-chromium.version or "pinned"}";
-            path = hermes.pm-chromium;
+            # The package strips the archive's chrome-linux64/ folder.
+            name = "chromium-${hermes.pm-chromium.version}/chrome-linux64";
+            path = hermes.pm-chromium.overrideAttrs (_: {
+              buildInputs = toolLibs.chromium;
+            });
           }
         ];
       in
