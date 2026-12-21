@@ -4,9 +4,10 @@
 # Usage: (fleet.apps._.davinci-resolve { studio = true; })
 #
 # Resolve 21: our nixpkgs still ships 20.x, so packages/davinci-resolve/package.nix
-# is vendored from nixpkgs PR #527765 (davinci-resolve: 20.3.3 -> 21.0) with the
-# Studio source hash corrected — Blackmagic re-uploaded the 21.0 zip after the PR
-# was opened, so the PR's hash no longer matches. Once 21.x lands in our pinned
+# is vendored from nixpkgs PR #527765 (davinci-resolve: 20.3.3 -> 21.0) and bumped
+# to 21.2.2, which needed a few runtime fixes (libxcrypt-legacy, a writable
+# Immersive dir, /var/BlackmagicDesign, no host QML paths) and adds Blackmagic's
+# MCP server as `davinci-resolve-mcp` (Studio only). Once 21.2+ lands in our pinned
 # nixpkgs, delete the vendored package and go back to pkgs.davinci-resolve(-studio).
 {
   fleet,
@@ -29,6 +30,12 @@
             (pkgs.fleet-davinci-resolve.override {
               studioVariant = studio;
             })
+          ];
+          # 21.2+ writes "/var/BlackmagicDesign/DaVinci Resolve/.migrated" at startup and
+          # exits (status 6) when the folder is missing. Blackmagic's installer makes it 0777.
+          systemd.tmpfiles.rules = [
+            "d /var/BlackmagicDesign 0755 root root -"
+            "d \"/var/BlackmagicDesign/DaVinci Resolve\" 0777 root root -"
           ];
         };
     };
