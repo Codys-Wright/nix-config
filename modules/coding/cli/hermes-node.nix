@@ -18,6 +18,8 @@
       # The macOS account Hermes logs in as (the one at the desktop, so
       # computer use reaches the real session).
       user,
+      # Hermes Desktop: 2.4 GB in the store and again in /Applications.
+      desktop ? true,
       ...
     }:
     {
@@ -27,6 +29,23 @@
         { pkgs, ... }:
         let
           hermes = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system};
+          # The official signed app, linked into /Applications/Nix Apps. Not the
+          # flake's `desktop`: that is only a command, and it can't be built on a
+          # Mac (its pnpm-deps hash is the Linux one, 1.0.8). To update: version
+          # and sha512 from
+          # https://hermes-assets.nousresearch.com/releases/darwin/stable/stable-mac.yml
+          desktopApp = pkgs.stdenvNoCC.mkDerivation rec {
+            pname = "hermes-desktop-app";
+            version = "1.0.8";
+            src = pkgs.fetchurl {
+              url = "https://hermes-assets.nousresearch.com/releases/tag/rc.1-v${version}/HermesBundled-${version}-mac-arm64.zip";
+              hash = "sha512-9cvkLalr0LnFQlaxwxwjaQCIhxx+hlxXZTyDewPb8qUFzV9lTZUEip+Ss77aUyt5LeXkOPudT5NWwbtZC7gRQQ==";
+            };
+            nativeBuildInputs = [ pkgs.unzip ];
+            sourceRoot = ".";
+            dontFixup = true; # keep the signature
+            installPhase = "mkdir -p $out/Applications && cp -R *.app $out/Applications/";
+          };
         in
         {
           services.openssh.enable = true;
@@ -45,9 +64,9 @@
             pkgs.ffmpeg
             pkgs.gh
             pkgs.uv
-            hermes.desktop
             hermes.pm-cua-driver
-          ];
+          ]
+          ++ pkgs.lib.optional desktop desktopApp;
         };
     };
 }
