@@ -34,7 +34,10 @@
       den.aspects.airlock-kache # kache for rat and the runners, store on the build disk
       <fleet.system/auto-upgrade> # nightly upgrade from origin/main
       den.aspects.airlock-nix-config-runner # nix-config CI's Darwin builds, on this store
-      (<fleet.coding.cli/hermes-node> { user = "rat"; })
+      (<fleet.coding.cli/hermes-node> {
+        user = "rat";
+        desktop = false; # no room on the internal disk; use hermes-gateway.starcommand.live
+      })
       # Teley (:8787) + OTLP collector (:4318), always on, run as rat.
       (<fleet.coding.cli/teley-launchd> { user = "rat"; })
       # Drive's agent for rat, from the release tarball (modules/apps/misc/drive.nix).

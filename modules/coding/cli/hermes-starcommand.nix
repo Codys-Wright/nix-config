@@ -201,14 +201,5 @@ in
           hermesStarcommand
         ];
       };
-
-    # Darwin system packages
-    provides.to-hosts.darwin =
-      { pkgs, ... }:
-      {
-        environment.systemPackages = [
-          (hermesCli pkgs.stdenv.hostPlatform.system)
-        ];
-      };
   };
 }
