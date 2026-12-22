@@ -38,10 +38,22 @@
               Type = "oneshot";
               Nice = 19;
               IOSchedulingClass = "idle";
-              # Empty chunks first: needs no free space, so it works even
-              # when the filesystem is already fully allocated.
-              ExecStartPre = "${btrfs} balance start -dusage=0 -musage=0 ${b.path}";
-              ExecStart = "${btrfs} balance start -dusage=20 -musage=30 ${b.path}";
+              # Data only, emptiest chunks first, until 50 GiB is unallocated.
+              # A fixed -dusage=20 moved nothing on 2026-12-21 (65 MiB
+              # unallocated, no chunk that empty), and -musage then failed with
+              # ENOSPC, because it needs a free chunk to write to.
+              ExecStart = pkgs.writeShellScript "btrfs-balance-${name}" ''
+                free() {
+                  ${btrfs} filesystem usage -b ${b.path} \
+                    | ${pkgs.gawk}/bin/awk '/Device unallocated/ { print int($3 / 1073741824) }'
+                }
+                ${btrfs} balance start -dusage=0 -musage=0 ${b.path}
+                for step in 20,limit=20 35,limit=20 50,limit=20 60,limit=30 70,limit=40; do
+                  [ "$(free)" -lt 50 ] || break
+                  ${btrfs} balance start "-dusage=$step" ${b.path} || exit 1
+                done
+                echo "$(free) GiB unallocated"
+              '';
             };
           }
         ) balances;
