@@ -1,19 +1,21 @@
-# CuaDriver for a niri (Wayland) desktop session: the pinned driver build and
-# a `cua-driver` CLI that joins the calling user's live graphical session.
+# CuaDriver for a Wayland desktop session (KDE Plasma/KWin on THEBATTLESHIP,
+# niri on the other hosts): the pinned driver build and a `cua-driver` CLI that
+# joins the calling user's live graphical session.
 # Shared by <fleet.system/cua-desktop> and THEBATTLESHIP's Hermes launcher.
 { inputs, pkgs }:
 let
-  # hermes-agent's pm lock pins cua-driver 0.21.0; run a newer release
-  # through its own derivation (same unpack/install), swapping the source.
-  version = "0.38.0";
+  # hermes-agent's pm lock pins its own cua-driver (0.76.3 in Hermes 1.0.8);
+  # run a newer release through that derivation (same unpack/autoPatchelf),
+  # swapping the source. Bump `version` and the two hashes together.
+  version = "0.84.1";
   artifacts = {
     x86_64-linux = {
       arch = "x86_64";
-      sha256 = "31ab9709dd91ce73677e49b9f3e75c6f0d3e4d9625c286c9e58262bfbea698dd";
+      sha256 = "264a2e629ecb3d3b5217d361f604f043cba6883fafc439c0deb0a02d48b40a3a";
     };
     aarch64-linux = {
       arch = "arm64";
-      sha256 = "80c9ae66bc7322052dd426c6133c96086b33894bf06c972bca8215384400b33d";
+      sha256 = "a78b0641a23af47b96608c13b7b1fe01635a0e5f6a9a1b6a5bb9340519a33769";
     };
   };
   package =
@@ -38,12 +40,14 @@ rec {
   bin = "${package}/cua-driver";
 
   # Join the running graphical session: WAYLAND_DISPLAY / DISPLAY (XWayland)
-  # come from the user manager's environment, which niri exports into.
+  # come from the user manager's environment, which the compositor exports
+  # into (niri, or Plasma's startplasma). KDE_FULL_SESSION and friends are
+  # carried too so the driver's KWin checks see a Plasma session.
   joinSession = ''
     export XDG_RUNTIME_DIR=/run/user/$(id -u)
     export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
     eval "$(${pkgs.systemd}/bin/systemctl --user show-environment \
-      | ${pkgs.gnugrep}/bin/grep -E '^(WAYLAND_DISPLAY|DISPLAY|XDG_CURRENT_DESKTOP|XDG_SESSION_TYPE|NIRI_SOCKET)=' \
+      | ${pkgs.gnugrep}/bin/grep -E '^(WAYLAND_DISPLAY|DISPLAY|XDG_CURRENT_DESKTOP|XDG_SESSION_TYPE|NIRI_SOCKET|KDE_FULL_SESSION|KDE_SESSION_VERSION)=' \
       | ${pkgs.gnused}/bin/sed 's/^/export /')"
     if [ -z "''${WAYLAND_DISPLAY:-}" ]; then
       echo "no graphical session for $(id -un) right now" >&2
@@ -54,10 +58,13 @@ rec {
   # The driver's own CLI (`cua-driver call …`, `skills install`, the route
   # the cua-driver agent skill prefers), joined to the same session
   # (fleet.coding._.cli._.cua-agent registers the MCP and the skills).
+  # kwriteconfig6 is on PATH because `cua-driver kwin-capture on|off` runs it to
+  # (un)set the KWin helper's autostart entry in kwinrc.
   cli = pkgs.writeShellScriptBin "cua-driver" ''
     set -eu
     ${joinSession}
     export CUA_DRIVER_RS_ENABLE_WAYLAND=1 CUA_DRIVER_RS_TELEMETRY_ENABLED=0
+    export PATH="${pkgs.kdePackages.kconfig}/bin:$PATH"
     exec ${bin} "$@"
   '';
 }
