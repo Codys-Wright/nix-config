@@ -228,7 +228,6 @@
         # Host-local aspects split out of the former inline nixos block —
         # one file per concern in this directory.
         den.aspects.THEBATTLESHIP-audio-latency
-        den.aspects.THEBATTLESHIP-niri-loft
         den.aspects.THEBATTLESHIP-loft-cache # push Loft + patched KWin to loft.cachix.org after each switch
         den.aspects.THEBATTLESHIP-storage
         den.aspects.THEBATTLESHIP-kache # one kache store for cody and the FastTrackStudios runners

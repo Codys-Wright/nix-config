@@ -1492,11 +1492,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795038950,
-        "narHash": "sha256-8dCTn+Eo2pdeprbUEnwSWafl9Uch8G5ALsFeN74Alcs=",
+        "lastModified": 1798028679,
+        "narHash": "sha256-XAhYZrlmwtguXYfFgPfprp7vyQU/2/Xa3jtN/pTEy1k=",
         "owner": "Codys-Wright",
         "repo": "loft",
-        "rev": "d0b6be3c0f5f80e25d2250dc2d2dc723e5902360",
+        "rev": "2c3c1dcbcd483541ac5f7e1641125fe70f9576e4",
         "type": "github"
       },
       "original": {

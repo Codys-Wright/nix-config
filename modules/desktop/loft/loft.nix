@@ -1,12 +1,12 @@
-# Loft — niri + its own Quickshell shell (Liquid Glass, runtime
+# Loft — KWin + its own Quickshell shell (Liquid Glass, runtime
 # themes) and a Spotlight launcher: github:Codys-Wright/loft.
 #
 # The desktop shell on every host with fleet.desktop. A user opts out with
 #   den.aspects."<user>@<host>".homeManager.programs.loft.enable = false;
 #
 # Users get Loft's home-manager module (shell + launcher services,
-# idle locking, the `loft` CLI). The niri aspect switches the shell it
-# starts and includes Loft's niri fragment (keybinds + the active theme).
+# idle locking, the `loft` CLI). The Loft login starts these in Plasma;
+# stock niri remains a separate session without Loft.
 # The host's login screen becomes Loft's SDDM theme (same design as the
 # lock screen).
 { inputs, lib, ... }:
@@ -53,10 +53,8 @@
           gtk.gtk2.force = lib.mkDefault true;
           xdg.configFile."mimeapps.list".force = lib.mkIf config.xdg.mimeApps.enable true;
           # Loft's keyboard layer: the macOS-style remaps come from Loft
-          # (`loft keys show`), xremap runs them (loft-keys.service), agents
-          # change them at runtime (`loft keys app …`). The fleet's niri
-          # input (lv3:ralt_switch + lv3:lwin_switch) makes Left Super a mod
-          # key too, so the groups that rely on that are on here.
+          # (`loft keys show`), xremap runs them (loft-plasma-keys.service),
+          # and users can change them at runtime (`loft keys app …`).
           programs.loft.keyboard = {
             enable = lib.mkDefault true;
             groups = lib.mapAttrs (_: lib.mkDefault) {
