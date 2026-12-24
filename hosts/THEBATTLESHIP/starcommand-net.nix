@@ -87,6 +87,7 @@ in
           "media.${domain}"
           "office.${domain}"
           "photos.${domain}"
+          "post.${domain}"
           "radarr.${domain}"
           "readarr.${domain}"
           "signaling.${domain}"
