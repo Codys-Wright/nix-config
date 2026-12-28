@@ -120,6 +120,7 @@
     };
     nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
     nixpkgs-2305.url = "github:NixOS/nixpkgs/70bdadeb94ffc8806c0570eb5c2695ad29f0e421";
+    nixpkgs-blender.url = "github:nixos/nixpkgs/08188e72276848880a783b2a36619fe3766f3173";
     nixpkgs-deadlock-mod-manager.url = "github:nixos/nixpkgs/nixos-unstable";
     nixpkgs-pipewire.url = "github:nixos/nixpkgs/nixos-unstable";
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-25.11";
