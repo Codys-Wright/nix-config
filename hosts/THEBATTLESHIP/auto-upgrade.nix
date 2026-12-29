@@ -42,9 +42,14 @@
             "/etc/profiles/per-user/cody"
             pkgs.bash
             pkgs.coreutils
+            pkgs.diffutils
+            pkgs.findutils
             pkgs.gawk
             pkgs.git
+            pkgs.gnugrep
             pkgs.gnused
+            pkgs.gnutar
+            pkgs.hostname
             pkgs.jq
             pkgs.just
             pkgs.nix
