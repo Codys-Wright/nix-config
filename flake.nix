@@ -133,6 +133,10 @@
       url = "github:mihakrumpestar/panix/v0.12.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    polaris = {
+      url = "git+https://github.com/papi-ux/polaris?ref=refs/tags/v1.5.0.1&submodules=1";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     reaper-flake = {
       url = "github:FastTrackStudios/reaper-flake";
       inputs.nixpkgs.follows = "nixpkgs";

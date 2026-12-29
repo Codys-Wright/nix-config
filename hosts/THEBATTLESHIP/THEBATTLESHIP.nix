@@ -48,6 +48,9 @@
       # runtime through the `patchbay` CLI (buses, routes, sinks).
       settings.audio.patchbay.user = "cody";
       settings.audio.patchbay.configFile = "%h/.config/fts/patchbay/studio-2026-12.styx";
+      # Only cody's session runs the Polaris stream host.
+      settings.gaming.polaris.user = "cody";
+      settings.gaming.polaris.renderDevice = "/dev/dri/by-path/pci-0000:01:00.0-render"; # the RTX, not the iGPU
       # 03:00 upgrade from origin/main (hosts/THEBATTLESHIP/auto-upgrade.nix);
       # reboots only for a new kernel/driver, once no CI job or nix build
       # is running, and never after 05:30.
@@ -128,6 +131,7 @@
         <fleet.hardware/zsa>
 
         <fleet/gaming>
+        <fleet.gaming/polaris> # Moonlight host with a private 16:9 session per game (next to Sunshine)
         <fleet.apps/flatpaks> # Flatpak + Flathub (path to Flatpak bottles)
         <fleet.system/printing> # CUPS + mDNS network printer discovery
         <fleet.hardware/cuda> # CUDA toolkit (RTX present; nvidia already on)

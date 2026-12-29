@@ -2483,6 +2483,29 @@
         "type": "github"
       }
     },
+    "polaris": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796650036,
+        "narHash": "sha256-Pwaqy6PN9PhqSJrum1bz47oWiI4jgNehOoHSio3Uz5U=",
+        "ref": "refs/tags/v1.5.0.1",
+        "rev": "3b1d49948ac62f84d977e5613c17914990f23d31",
+        "revCount": 2916,
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/papi-ux/polaris"
+      },
+      "original": {
+        "ref": "refs/tags/v1.5.0.1",
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/papi-ux/polaris"
+      }
+    },
     "pre-commit": {
       "inputs": {
         "flake-compat": "flake-compat_3",
@@ -2717,6 +2740,7 @@
         "nixpkgs-tone3000": "nixpkgs-tone3000",
         "nvf": "nvf",
         "panix": "panix",
+        "polaris": "polaris",
         "reaper-flake": "reaper-flake",
         "reaper-mcp": "reaper-mcp",
         "rust-overlay": "rust-overlay_10",
