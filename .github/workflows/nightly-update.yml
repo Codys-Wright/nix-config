@@ -74,6 +74,10 @@ jobs:
             "ssh://git@github.com/Codys-Wright/nix-secrets"
 
       - id: update
+        env:
+          # Without a token, `nix flake update` hits GitHub's anonymous rate
+          # limit (HTTP 403) and the whole bump fails.
+          NIX_CONFIG: access-tokens = github.com=${{ github.token }}
         run: |
           set -euo pipefail
           cp flake.lock "$RUNNER_TEMP/old.lock"
