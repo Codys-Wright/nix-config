@@ -5,6 +5,7 @@
 #
 #   vpn-brave          Brave with its own profile, inside the tunnel
 #   vpn-qbittorrent    qBittorrent inside the tunnel, on Proton's forwarded port
+#   vpn-jdownloader    JDownloader inside the tunnel (Click'n'Load works from vpn-brave)
 #   vpn-run <cmd> …    anything else
 #
 # One-time, per host (not in nix: the config holds a private key). Create a
@@ -15,7 +16,7 @@
 { lib, ... }:
 {
   fleet.networking._.proton-netns = {
-    description = "Proton VPN in a network namespace, for a private browser and qBittorrent only";
+    description = "Proton VPN in a network namespace, for a private browser and download apps only";
 
     settings.user = lib.mkOption {
       type = lib.types.str;
@@ -141,7 +142,11 @@
 
         vpnRun = pkgs.writeShellApplication {
           name = "vpn-run";
-          runtimeInputs = [ pkgs.libnotify ];
+          runtimeInputs = [
+            pkgs.libnotify
+            pkgs.socat
+            pkgs.systemd
+          ];
           text = ''
             [ $# -gt 0 ] || { echo "usage: vpn-run <command> [args…]" >&2; exit 2; }
             if [ ! -e /run/netns/${ns} ]; then
@@ -149,6 +154,20 @@
               echo "$msg" >&2
               notify-send -u critical "Proton VPN" "$msg" 2>/dev/null || true
               exit 1
+            fi
+            # X11 apps need the display's socket file: the abstract socket other
+            # apps fall back to is per network namespace. Put it back if a /tmp
+            # cleanup removed it.
+            x="''${DISPLAY-}"
+            x="''${x#:}"
+            x="''${x%%.*}"
+            if [[ $x =~ ^[0-9]+$ ]] && [ ! -S "/tmp/.X11-unix/X$x" ]; then
+              systemd-run --user --quiet --collect --unit="vpn-x11-$x" \
+                socat "UNIX-LISTEN:/tmp/.X11-unix/X$x,fork" "ABSTRACT-CONNECT:/tmp/.X11-unix/X$x" || true
+              for _ in {1..20}; do
+                [ ! -S "/tmp/.X11-unix/X$x" ] || break
+                sleep 0.1
+              done
             fi
             # Session variables only: these end up on a command line.
             env=()
@@ -205,6 +224,12 @@
             exec ${lib.getExe vpnRun} ${lib.getExe pkgs.qbittorrent} "''${args[@]}" "$@"
           '';
         };
+        vpnJdownloader = pkgs.writeShellApplication {
+          name = "vpn-jdownloader";
+          text = ''
+            exec ${lib.getExe vpnRun} ${lib.getExe pkgs.jdownloader} "$@"
+          '';
+        };
       in
       {
         environment.systemPackages = [
@@ -212,6 +237,17 @@
           vpnImport
           vpnBrave
           vpnQbittorrent
+          vpnJdownloader
+          (pkgs.makeDesktopItem {
+            name = "jdownloader-proton";
+            desktopName = "JDownloader (Proton VPN)";
+            exec = lib.getExe vpnJdownloader;
+            icon = "jdownloader";
+            categories = [
+              "Network"
+              "FileTransfer"
+            ];
+          })
           (pkgs.makeDesktopItem {
             name = "brave-proton";
             desktopName = "Brave (Proton VPN)";
