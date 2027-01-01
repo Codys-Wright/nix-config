@@ -61,6 +61,7 @@
           command = "/run/current-system/sw/bin/safe-reboot --wait";
         };
       };
+      settings.networking.proton-netns.user = "cody";
       deployment.ip = "100.68.255.30";
       users.cody = {
         extraGroups = [
@@ -127,6 +128,7 @@
         <fleet/hardware>
         <fleet.hardware/nvidia>
         <fleet.networking/tailscale>
+        <fleet.networking/proton-netns> # Proton VPN for vpn-brave / vpn-qbittorrent only
         <fleet.networking/rustdesk> # remote desktop over Tailscale (Sunshine is the unattended route)
         <fleet.hardware/zsa>
 
